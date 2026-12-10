@@ -9,10 +9,6 @@
 package frc.robot.subsystems.drive.module;
 
 
-import static frc.robot.subsystems.drive.constants.DriveConstants.*;
-
-
-import com.revrobotics.AbsoluteEncoder;
 import com.revrobotics.PersistMode;
 import com.revrobotics.RelativeEncoder;
 import com.revrobotics.ResetMode;
@@ -192,52 +188,66 @@ public class ModuleIOSpark implements ModuleIO {
 
 
   @Override
-  public void updateInputs(ModuleIOInputs inputs) {
-    // Update drive inputs
-    SparkUtil.sparkStickyFault = false;
-    SparkUtil.ifOk(
-        driveSpark, this::getDriveRelativeEncoderPositionWithConversion, (value) -> inputs.drivePositionRad = value);
-    SparkUtil.ifOk(
-        driveSpark, this::getDriveRelativeEncoderVelocityWithConversion, (value) -> inputs.driveVelocityRadPerSec = value);
-    SparkUtil.ifOk(
-        driveSpark,
-        new DoubleSupplier[] { ()->driveSpark.getAppliedOutput().get(Double.valueOf(0)), ()->driveSpark.getBusVoltage().get(Double.valueOf(0))},
-        (values) -> inputs.driveAppliedVolts = values[0] * values[1]);
-    SparkUtil.ifOk(
-        driveSpark, driveSpark::getOutputCurrent, (value) -> inputs.driveCurrentAmps = value); //TODO: Finish implementing these lamdas like this:  ()->driveSpark.getBusVoltage().get(Double.valueOf(0))
-    inputs.driveConnected = driveConnectedDebounce.calculate(!SparkUtil.sparkStickyFault);
+public void updateInputs(ModuleIOInputs inputs) {
+  // Update drive inputs
+  SparkUtil.sparkStickyFault = false;
+  SparkUtil.ifOk(
+      driveSpark,
+      this::getDriveRelativeEncoderPositionWithConversion,
+      (value) -> inputs.drivePositionRad = value);
+  SparkUtil.ifOk(
+      driveSpark,
+      this::getDriveRelativeEncoderVelocityWithConversion,
+      (value) -> inputs.driveVelocityRadPerSec = value);
+  SparkUtil.ifOk(
+      driveSpark,
+      new DoubleSupplier[] {
+        () -> driveSpark.getAppliedOutput().get(Double.valueOf(0)),
+        () -> driveSpark.getBusVoltage().get(Double.valueOf(0))
+      },
+      (values) -> inputs.driveAppliedVolts = values[0] * values[1]);
+  SparkUtil.ifOk(
+      driveSpark,
+      () -> driveSpark.getOutputCurrent().get(Double.valueOf(0)),
+      (value) -> inputs.driveCurrentAmps = value);
+  inputs.driveConnected = driveConnectedDebounce.calculate(!SparkUtil.sparkStickyFault);
 
+  // Update turn inputs
+  SparkUtil.sparkStickyFault = false;
+  SparkUtil.ifOk(
+      turnSpark,
+      ()->getTurnRelativeEncoderPositionWithConversion(),
+      (value) -> inputs.turnPosition = new Rotation2d(value));
+  SparkUtil.ifOk(
+      turnSpark,
+      ()->getTurnRelativeEncoderVelocityWithConversion(),
+      (value) -> inputs.turnVelocityRadPerSec = value);
+  SparkUtil.ifOk(
+      turnSpark,
+      new DoubleSupplier[] {
+        () -> turnSpark.getAppliedOutput().get(Double.valueOf(0)),
+        () -> turnSpark.getBusVoltage().get(Double.valueOf(0))
+      },
+      (values) -> inputs.turnAppliedVolts = values[0] * values[1]);
+  SparkUtil.ifOk(
+      turnSpark,
+      () -> turnSpark.getOutputCurrent().get(Double.valueOf(0)),
+      (value) -> inputs.turnCurrentAmps = value);
+  inputs.turnConnected = turnConnectedDebounce.calculate(!SparkUtil.sparkStickyFault);
 
-    // Update turn inputs
-    SparkUtil.sparkStickyFault = false;
-    SparkUtil.ifOk(
-        turnSpark,
-        turnRelativeEncoder::getPosition,
-        (value) -> inputs.turnPosition = new Rotation2d(value));
-    SparkUtil.ifOk(
-        turnSpark, turnRelativeEncoder::getVelocity, (value) -> inputs.turnVelocityRadPerSec = value);
-    SparkUtil.ifOk(
-        turnSpark,
-        new DoubleSupplier[] {turnSpark::getAppliedOutput, turnSpark::getBusVoltage},
-        (values) -> inputs.turnAppliedVolts = values[0] * values[1]);
-    SparkUtil.ifOk(
-        turnSpark, turnSpark::getOutputCurrent, (value) -> inputs.turnCurrentAmps = value);
-    inputs.turnConnected = turnConnectedDebounce.calculate(!SparkUtil.sparkStickyFault);
-
-
-    // Update odometry inputs
-    inputs.odometryTimestamps =
-        timestampQueue.stream().mapToDouble((Double value) -> value).toArray();
-    inputs.odometryDrivePositionsRad =
-        drivePositionQueue.stream().mapToDouble((Double value) -> value).toArray();
-    inputs.odometryTurnPositions =
-        turnPositionQueue.stream()
-            .map((Double value) -> new Rotation2d(value))
-            .toArray(Rotation2d[]::new);
-    timestampQueue.clear();
-    drivePositionQueue.clear();
-    turnPositionQueue.clear();
-  }
+  // Update odometry inputs
+  inputs.odometryTimestamps =
+      timestampQueue.stream().mapToDouble((Double value) -> value).toArray();
+  inputs.odometryDrivePositionsRad =
+      drivePositionQueue.stream().mapToDouble((Double value) -> value).toArray();
+  inputs.odometryTurnPositions =
+      turnPositionQueue.stream()
+          .map((Double value) -> new Rotation2d(value))
+          .toArray(Rotation2d[]::new);
+  timestampQueue.clear();
+  drivePositionQueue.clear();
+  turnPositionQueue.clear();
+}
 
 
   @Override

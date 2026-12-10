@@ -74,8 +74,8 @@ public class Module {
   /** Runs the module with the specified setpoint state. Mutates the state to optimize it. */
   public void runSetpoint(SwerveModuleVelocity velocityState) {
     // Optimize velocity setpoint
-    velocityState.optimize(getAngle());
-    velocityState.cosineScale(inputs.turnPosition);
+    velocityState = velocityState.optimize(getAngle());
+    velocityState = velocityState.cosineScale(inputs.turnPosition);
 
     // Apply setpoints
     io.setDriveVelocity(velocityState.velocity / constants.WheelRadius);
