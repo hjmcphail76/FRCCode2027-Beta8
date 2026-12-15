@@ -5,6 +5,14 @@ import frc.robot.utils.CowboyUtils;
 import java.util.Arrays;
 
 public class DriveConstants {
+
+  enum DriveState {
+    DISABLED, // DS disabled, no unexpected movement should occur on reenable
+    TELEOP, // Driver full control
+    TELEOP_OVERRIDE, // Driver control with override
+    BLINE // Autonomous path following, auto or in teleop
+  }
+
   public class DriveCommandsConstants {
     public static final double DEADBAND = 0.1;
     public static final double ANGLE_KP = 5.0;
@@ -18,20 +26,22 @@ public class DriveConstants {
     public static final double MAX_DRIVE_PERCENTAGE = 1;
   }
 
-  public static final double ODOMETRY_FREQUENCY =
-      TunerConstants.kCANBus.isNetworkFD() ? 250.0 : 100.0;
+  public static final double ODOMETRY_FREQUENCY = TunerConstants.kCANBus.isNetworkFD() ? 250.0 : 100.0;
 
-  public static final double DRIVE_BASE_RADIUS =
-      Arrays.stream(getModuleTranslations()).mapToDouble(Translation2d::getNorm).max().orElse(0.0);
+  public static final double DRIVE_BASE_RADIUS = Arrays.stream(getModuleTranslations())
+      .mapToDouble(Translation2d::getNorm).max().orElse(0.0);
 
-  /** Returns an array of module translations (FL, FR, BL, BR) for the active robot. */
+  /**
+   * Returns an array of module translations (FL, FR, BL, BR) for the active
+   * robot.
+   */
   public static Translation2d[] getModuleTranslations() {
     if (CowboyUtils.isCompBotMode()) {
       return new Translation2d[] {
-        new Translation2d(TunerConstants.FrontLeft.LocationX, TunerConstants.FrontLeft.LocationY),
-        new Translation2d(TunerConstants.FrontRight.LocationX, TunerConstants.FrontRight.LocationY),
-        new Translation2d(TunerConstants.BackLeft.LocationX, TunerConstants.BackLeft.LocationY),
-        new Translation2d(TunerConstants.BackRight.LocationX, TunerConstants.BackRight.LocationY)
+          new Translation2d(TunerConstants.FrontLeft.LocationX, TunerConstants.FrontLeft.LocationY),
+          new Translation2d(TunerConstants.FrontRight.LocationX, TunerConstants.FrontRight.LocationY),
+          new Translation2d(TunerConstants.BackLeft.LocationX, TunerConstants.BackLeft.LocationY),
+          new Translation2d(TunerConstants.BackRight.LocationX, TunerConstants.BackRight.LocationY)
       };
     }
     // Alphabot
