@@ -4,7 +4,7 @@ import org.wpilib.hardware.bus.CANPort;
 
 public class IntakeConstants {
     public enum IntakeState {
-        HOME, INTAKE, OUTTAKE, DISABLED
+        HOME, INTAKE, OUTTAKE, DISABLED, IDLE, JOSTLE
     }
 
     public enum IntakeTransition {

@@ -1,4 +1,4 @@
-package frc.robot.utils;
+package org.duewest.utils;
 
 import org.littletonrobotics.junction.Logger;
 
@@ -21,9 +21,6 @@ public class TalonFXLogger {
         Logger.recordOutput(path + "/" + name + "/position", motor.getPosition().getValueAsDouble());
         Logger.recordOutput(path + "/" + name + "/velocity", motor.getVelocity().getValueAsDouble());
         Logger.recordOutput(path + "/" + name + "/controlMode", motor.getControlMode().getValue().toString());
-
-        
-
     }
 
 }

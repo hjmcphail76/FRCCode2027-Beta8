@@ -1,4 +1,4 @@
-package frc.robot.utils;
+package org.duewest.utils;
 
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.geometry.Rotation2d;

@@ -1,10 +1,10 @@
 package frc.robot.subsystems.intake;
 
+import org.duewest.utils.TalonFXLogger;
+
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.controls.DutyCycleOut;
 import com.ctre.phoenix6.hardware.TalonFX;
-
-import frc.robot.utils.TalonFXLogger;
 
 public class IntakeIOTalonFX implements IntakeIO {
     TalonFX intakeRollerMotor;

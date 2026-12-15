@@ -1,4 +1,4 @@
-package frc.robot;
+package org.duewest.utils;
 
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.driverstation.DriverStation;

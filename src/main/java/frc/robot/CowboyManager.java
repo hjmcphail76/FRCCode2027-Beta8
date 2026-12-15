@@ -1,17 +1,23 @@
 package frc.robot;
 
 import org.wpilib.math.geometry.Pose2d;
-import frc.robot.utils.TimestampedPose;
+
 import java.util.Queue;
 import java.util.concurrent.LinkedBlockingQueue;
+
+import org.duewest.utils.TimestampedPose;
 import org.littletonrobotics.junction.AutoLogOutput;
 
-@Deprecated
-public class SheriffState {
+/**
+ * Used to manage global robot state and settings that are not specific to any one subsystem.
+ * It is used to manage the robot's pose, as well as global management of odometry queues 
+ *
+ */
+public class CowboyManager {
   public static boolean isObstacleAvoidanceEnabled = false;
   public static boolean isAntiTippingEnabled = false;
-  public static boolean isScoringAutomationActive = false;
-  public static boolean xLocked = false;
+
+
   public static Pose2d robotPose = new Pose2d();
   @AutoLogOutput public static boolean isQuestNavPoseReset = false;
 

@@ -3,7 +3,7 @@ package frc.robot.subsystems.vision;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.command2.SubsystemBase;
 import frc.robot.RobotConstants;
-import frc.robot.SheriffState;
+import frc.robot.CowboyManager;
 import frc.robot.subsystems.vision.VisionConstants.AprilTagCameraConfig;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +50,7 @@ public class Vision extends SubsystemBase {
   @Override
   public void periodic() {
     if (RobotBase.isSimulation()) {
-      VisionConstants.aprilTagSim.get().update(SheriffState.robotPose);
+      VisionConstants.aprilTagSim.get().update(CowboyManager.robotPose);
     }
     for (AprilTagCamera camera : aprilTagCameras) {
       camera.io.updateInputs(camera.inputs);

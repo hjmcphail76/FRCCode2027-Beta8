@@ -15,14 +15,15 @@ import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.MatchType;
 import org.wpilib.driverstation.DriverStationErrors;
+import org.duewest.utils.LoggedChooser;
+import org.duewest.utils.LoggedChooser.Option;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.sysid.SysIdRoutine;
 
 import frc.robot.commands.drive.DriveCommands;
 import frc.robot.subsystems.drive.Drive;
-import frc.robot.utils.LoggedChooser;
-import frc.robot.utils.LoggedChooser.Option;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;

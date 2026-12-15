@@ -1,4 +1,4 @@
-package frc.robot.subsystems.lidar;
+package frc.robot.subsystems.sheriff_scanner;
 
 import org.wpilib.math.geometry.Translation2d;
 

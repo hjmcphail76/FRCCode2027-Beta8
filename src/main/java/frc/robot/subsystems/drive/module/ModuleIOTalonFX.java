@@ -7,8 +7,6 @@
 
 package frc.robot.subsystems.drive.module;
 
-import static frc.robot.utils.PhoenixUtil.*;
-
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
@@ -37,6 +35,9 @@ import org.wpilib.units.measure.Voltage;
 import frc.robot.subsystems.drive.PhoenixOdometryThread;
 import frc.robot.subsystems.drive.constants.DriveConstants;
 import frc.robot.subsystems.drive.constants.TunerConstants;
+
+import static org.duewest.utils.PhoenixUtil.*;
+
 import java.util.Queue;
 
 /**

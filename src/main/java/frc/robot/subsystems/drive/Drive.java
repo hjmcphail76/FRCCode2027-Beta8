@@ -9,7 +9,6 @@ package frc.robot.subsystems.drive;
 
 import static org.wpilib.units.Units.*;
 
-import org.wpilib.hardware.hal.HAL;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
 import org.wpilib.math.geometry.Pose2d;
@@ -23,31 +22,30 @@ import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
 
-import bline.commands.FollowPath;
 import bline.commands.FollowPathV2;
 import bline.following.DriveType;
 
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.SubsystemBase;
 import org.wpilib.command2.sysid.SysIdRoutine;
 import frc.robot.RobotConstants;
 import frc.robot.RobotConstants.Mode;
-import frc.robot.SheriffState;
+import frc.robot.CowboyManager;
 import frc.robot.subsystems.drive.constants.DriveConstants;
 import frc.robot.subsystems.drive.constants.TunerConstants;
 import frc.robot.subsystems.drive.gyro.GyroIO;
 import frc.robot.subsystems.drive.gyro.GyroIOInputsAutoLogged;
 import frc.robot.subsystems.drive.module.Module;
 import frc.robot.subsystems.drive.module.ModuleIO;
-import frc.robot.subsystems.lidar.LidarIO;
-import frc.robot.utils.TimestampedPose;
+import frc.robot.subsystems.sheriff_scanner.LidarIO;
+
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+
+import org.duewest.utils.TimestampedPose;
 import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
 
@@ -187,7 +185,7 @@ public class Drive extends SubsystemBase {
     // PV poses:
 
     TimestampedPose timestampedPose;
-    while ((timestampedPose = SheriffState.getAprilTagCameraMeasurments().poll()) != null) {
+    while ((timestampedPose = CowboyManager.getAprilTagCameraMeasurments().poll()) != null) {
       poseEstimator.addVisionMeasurement(timestampedPose.pose(), timestampedPose.timestamp());
     }
   }

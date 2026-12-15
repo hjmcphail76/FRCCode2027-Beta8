@@ -25,13 +25,14 @@ import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkFlexConfig;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import org.wpilib.math.util.MathUtil;
+import org.duewest.utils.SparkUtil;
 import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.filter.Debouncer;
 import org.wpilib.math.geometry.Rotation2d;
 import frc.robot.subsystems.drive.SparkOdometryThread;
 import frc.robot.subsystems.drive.constants.AlphaConstants;
 import frc.robot.subsystems.drive.constants.AlphaConstants.SparkModuleConfig;
-import frc.robot.utils.SparkUtil;
+
 import java.util.Queue;
 import java.util.function.DoubleSupplier;
 

@@ -1,7 +1,8 @@
 package frc.robot.subsystems.drive.constants;
 
+import org.duewest.utils.CowboyUtils;
 import org.wpilib.math.geometry.Translation2d;
-import frc.robot.utils.CowboyUtils;
+
 import java.util.Arrays;
 
 public class DriveConstants {

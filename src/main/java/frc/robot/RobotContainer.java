@@ -21,7 +21,7 @@ import frc.robot.subsystems.drive.module.ModuleIO;
 import frc.robot.subsystems.drive.module.ModuleIOSim;
 // import frc.robot.subsystems.drive.module.ModuleIOSpark;
 import frc.robot.subsystems.drive.module.ModuleIOTalonFX;
-import frc.robot.subsystems.lidar.LidarIO;
+import frc.robot.subsystems.sheriff_scanner.LidarIO;
 
 /**
  * This class is where the bulk of the robot should be declared. Since Command-based is a

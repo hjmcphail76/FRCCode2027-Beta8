@@ -1,4 +1,4 @@
-package frc.robot.utils;
+package org.duewest.utils;
 
 import java.util.List;
 import java.util.function.Supplier;

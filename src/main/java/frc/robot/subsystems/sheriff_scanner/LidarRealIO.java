@@ -1,12 +1,13 @@
-package frc.robot.subsystems.lidar;
+package frc.robot.subsystems.sheriff_scanner;
 
+import org.duewest.utils.CowboyUtils;
 import org.wpilib.networktables.DoubleArraySubscriber;
 import org.wpilib.networktables.NetworkTable;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.networktables.PubSubOption;
 import frc.robot.subsystems.drive.constants.AlphaConstants;
 import frc.robot.subsystems.drive.constants.TunerConstants;
-import frc.robot.utils.CowboyUtils;
+
 import java.util.List;
 
 public class LidarRealIO implements LidarIO {

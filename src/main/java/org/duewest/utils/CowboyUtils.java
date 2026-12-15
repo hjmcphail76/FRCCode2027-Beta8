@@ -1,4 +1,4 @@
-package frc.robot.utils;
+package org.duewest.utils;
 
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -7,6 +7,8 @@ import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.framework.RobotBase;
+import org.wpilib.hardware.hal.RobotMode;
+
 import frc.robot.RobotConstants;
 
 public class CowboyUtils {
@@ -38,6 +40,10 @@ public class CowboyUtils {
 
   public static boolean isSim() {
     return RobotBase.isSimulation();
+  }
+
+  public static RobotMode getRobotState() {
+    return RobotState.getRobotMode();
   }
 
   public static Rotation2d getAngleToPose(Pose2d pose1, Pose2d pose2) {
