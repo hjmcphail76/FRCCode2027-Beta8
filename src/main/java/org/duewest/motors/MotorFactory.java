@@ -1,6 +1,5 @@
 package org.duewest.motors;
 
-import org.duewest.utils.CowboyUtils;
 import org.wpilib.hardware.bus.CANPort;
 
 public final class MotorFactory {
@@ -14,22 +13,8 @@ public final class MotorFactory {
      * @param canId CAN ID of the motor
      * @return Appropriate motor implementation
      */
-    public static BaseMotor createTalonFX(String name,CANPort canPort, int canId) {
-        switch (CowboyUtils.getRobotState()) {
-            case REAL:
-                return new TalonFXMotor(canId);
-
-            case SIM:
-                return new SimMotor();
-
-            case REPLAY:
-                return new SimMotor();
-
-            default:
-                throw new IllegalStateException(
-                    "Unsupported robot mode: " + CowboyUtils.getRobotState()
-                );
-        }
+    public static BaseMotor createTalonFX(String name, String path, CANPort canPort, int canId, boolean motionMagicEnabled) {
+        return new TalonFXMotor(name, path, canPort, canId, motionMagicEnabled);
     }
 
     /**
@@ -38,21 +23,7 @@ public final class MotorFactory {
      * @param canId CAN ID of the motor
      * @return Appropriate motor implementation
      */
-    public static BaseMotor createSparkMax(CANPort canPort, int canId) {
-        switch (CowboyUtils.getRobotState()) {
-            case REAL:
-                return new SparkMaxMotor(canPort, canId);
-
-            case SIM:
-                return new SimMotor();
-
-            case REPLAY:
-                return new SimMotor();
-
-            default:
-                throw new IllegalStateException(
-                    "Unsupported robot mode: " + CowboyUtils.getRobotState()
-                );
-        }
+    public static BaseMotor createSparkMax(String name, String path, CANPort canPort, int canId) {
+        return new SparkMaxMotor(name, path, canPort, canId);
     }
 }

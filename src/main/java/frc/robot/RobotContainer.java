@@ -9,120 +9,113 @@ package frc.robot;
 
 import org.wpilib.driverstation.GenericHID;
 import org.wpilib.driverstation.XboxController;
+import org.duewest.motors.MotorFactory;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.button.CommandXboxController;
 import frc.robot.autonomous.AutomomousManager;
 import frc.robot.commands.drive.DriveCommands;
 import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.drive.constants.AlphaConstants;
 import frc.robot.subsystems.drive.constants.TunerConstants;
 import frc.robot.subsystems.drive.gyro.GyroIO;
 import frc.robot.subsystems.drive.gyro.GyroIOPigeon2;
 import frc.robot.subsystems.drive.module.ModuleIO;
 import frc.robot.subsystems.drive.module.ModuleIOSim;
-// import frc.robot.subsystems.drive.module.ModuleIOSpark;
+import frc.robot.subsystems.drive.module.ModuleIOSpark;
 import frc.robot.subsystems.drive.module.ModuleIOTalonFX;
+import frc.robot.subsystems.intake.Intake;
+import frc.robot.subsystems.intake.IntakeConstants;
 import frc.robot.subsystems.sheriff_scanner.LidarIO;
 
-/**
- * This class is where the bulk of the robot should be declared. Since Command-based is a
- * "declarative" paradigm, very little robot logic should actually be handled in the {@link Robot}
- * periodic methods (other than the scheduler calls). Instead, the structure of the robot (including
- * subsystems, commands, and button mappings) should be declared here.
- */
 public class RobotContainer {
 
   private Drive drive;
+  private Intake intake;
   private LidarIO lidar;
 
-  private final CommandXboxController controller = new CommandXboxController(0);
+  private final CommandXboxController driverController = new CommandXboxController(
+      RobotConstants.DRIVER_CONTROLLER_DS_PORT);
 
-  // Dashboard inputs
   private final AutomomousManager automomousManager = new AutomomousManager(drive);
 
-  /** The container for the robot. Contains subsystems, OI devices, and commands. */
+  /**
+   * The container for the robot. Contains subsystems, OI devices, and commands.
+   */
   public RobotContainer() {
 
-    lidar = new LidarIO() {}; // Lidar DISABLED (dummy IO)
+    lidar = new LidarIO() {
+    }; // Lidar DISABLED regardless (dummy IO)
 
     switch (RobotConstants.currentMode) {
       case REAL:
-        drive =
-            switch (RobotConstants.robot) {
-              case COMP -> drive =
-                  new Drive(
-                      new GyroIOPigeon2(),
-                      lidar,
-                      new ModuleIOTalonFX(TunerConstants.FrontLeft),
-                      new ModuleIOTalonFX(TunerConstants.FrontRight),
-                      new ModuleIOTalonFX(TunerConstants.BackLeft),
-                      new ModuleIOTalonFX(TunerConstants.BackRight));
-                // case ALPHA ->
-                // new Drive(
+        switch (RobotConstants.robot) {
+          case COMP:
+            drive = new Drive(new GyroIOPigeon2(), lidar, new ModuleIOTalonFX(TunerConstants.FrontLeft),
+                new ModuleIOTalonFX(TunerConstants.FrontRight),
+                new ModuleIOTalonFX(TunerConstants.BackLeft),
+                new ModuleIOTalonFX(TunerConstants.BackRight));
 
-                // new GyroIONavX(),
-                // new ModuleIOSpark(AlphaConstants.FL),
-                // new ModuleIOSpark(AlphaConstants.FR),
-                // new ModuleIOSpark(AlphaConstants.BL),
-                // new ModuleIOSpark(AlphaConstants.BR));
-                // };
-                // break;
+            intake = new Intake(
+                MotorFactory.createTalonFX("Intake-Pivot",
+                    "Intake",
+                    IntakeConstants.INTAKE_SUBSYSTEM_CAN_PORT,
+                    IntakeConstants.DEPLOYMENT_MOTOR_CAN_ID, false),
+                MotorFactory.createTalonFX(
+                    "Intake-Roller",
+                    "Intake",
+                    IntakeConstants.INTAKE_SUBSYSTEM_CAN_PORT,
+                    IntakeConstants.ROLLER_MOTOR_CAN_ID, false));
+            break;
 
-              default -> drive =
-                  new Drive(
-                      new GyroIOPigeon2(),
-                      lidar,
-                      new ModuleIOTalonFX(TunerConstants.FrontLeft),
-                      new ModuleIOTalonFX(TunerConstants.FrontRight),
-                      new ModuleIOTalonFX(TunerConstants.BackLeft),
-                      new ModuleIOTalonFX(TunerConstants.BackRight));
-            };
+          case ALPHA:
+            break;
+
+          default:
+            break;
+        }
+
+        break;
 
       case SIM:
-        // ModuleIOSim only needs inertia and gear ratios from SwerveModuleConstants,
-        // so TunerConstants works for both bots unless you build alpha equivalents
-        drive =
-            new Drive(
-                new GyroIO() {},
-                lidar,
-                new ModuleIOSim(TunerConstants.FrontLeft),
-                new ModuleIOSim(TunerConstants.FrontRight),
-                new ModuleIOSim(TunerConstants.BackLeft),
-                new ModuleIOSim(TunerConstants.BackRight));
+        drive = new Drive(
+            new GyroIO() {
+            },
+            lidar,
+            new ModuleIOSim(TunerConstants.FrontLeft),
+            new ModuleIOSim(TunerConstants.FrontRight),
+            new ModuleIOSim(TunerConstants.BackLeft),
+            new ModuleIOSim(TunerConstants.BackRight));
         break;
 
       default:
         // Replay: the config must match the robot the log came from
-        drive =
-            new Drive(
-                new GyroIO() {},
-                new LidarIO() {},
-                new ModuleIO() {},
-                new ModuleIO() {},
-                new ModuleIO() {},
-                new ModuleIO() {});
+        drive = new Drive(
+            new GyroIO() {
+            },
+            new LidarIO() {
+            },
+            new ModuleIO() {
+            },
+            new ModuleIO() {
+            },
+            new ModuleIO() {
+            },
+            new ModuleIO() {
+            });
         break;
     }
 
-    // Configure the button bindings
     configureButtonBindings();
   }
 
-  /**
-   * Use this method to define your button->command mappings. Buttons can be created by
-   * instantiating a {@link GenericHID} or one of its subclasses ({@link
-   * org.wpilib.driverstation.Joystick} or {@link XboxController}), and then passing it to a {@link
-   * org.wpilib.command2.button.JoystickButton}.
-   */
   private void configureButtonBindings() {
-    // Default command, normal field-relative drive
+
     drive.setDefaultCommand(
         DriveCommands.joystickDrive(
             drive,
-            () -> -controller.getLeftY(),
-            () -> -controller.getLeftX(),
-            () -> -controller.getRightX()));
-
-    // Switch to X pattern when X button is pressed
+            () -> -driverController.getLeftY(),
+            () -> -driverController.getLeftX(),
+            () -> -driverController.getRightX()));
 
   }
 

@@ -7,10 +7,6 @@
 
 package frc.robot;
 
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
 import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.framework.RobotBase;
 import java.net.NetworkInterface;
@@ -23,6 +19,11 @@ public final class RobotConstants {
   // Change the value of "simMode" to switch between "sim" (physics sim) and
   // "replay" (log replay
   // from a file).
+
+  public static final int DRIVER_CONTROLLER_DS_PORT = 0;
+    public static final int OPERATOR_CONTROLLER_DS_PORT = 0;
+
+
   public static final Mode simMode = Mode.SIM;
   public static final Mode currentMode = RobotBase.isReal() ? Mode.REAL : simMode;
 

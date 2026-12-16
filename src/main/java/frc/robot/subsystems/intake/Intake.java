@@ -1,6 +1,7 @@
 
 package frc.robot.subsystems.intake;
 
+import org.duewest.motors.BaseMotor;
 import org.wpilib.command2.SubsystemBase;
 
 import frc.robot.subsystems.intake.IntakeConstants.IntakeState;
@@ -8,15 +9,17 @@ import frc.robot.subsystems.intake.IntakeConstants.IntakeTransition;
 
 public class Intake extends SubsystemBase {
 
-    private final IntakeIO io;
+    private final BaseMotor piviotMotor;
+    private final BaseMotor rollerMotor;
 
     private IntakeState currentState = IntakeState.DISABLED;
     private IntakeState desiredState = IntakeState.DISABLED;
 
     private IntakeTransition transitioningState = IntakeTransition.NONE;
 
-    public Intake(IntakeIO io) {
-        this.io = io;
+    public Intake(BaseMotor piviotMotor, BaseMotor rollerMotor) {
+        this.piviotMotor = piviotMotor;
+        this.rollerMotor = rollerMotor;
     }
 
     public void setDesiredState(IntakeState state) {
@@ -44,20 +47,20 @@ public class Intake extends SubsystemBase {
 
         //Actually handle the transition
         switch (transitioningState) {
-
+ 
             case DEPLOYING -> {
-                io.setDeploymentAngle(75.0);
+                piviotMotor.setPosition(IntakeConstants.INTAKE_DEPLOYED_ANGLE, 0);
 
-                if (Math.abs(io.getDeploymentAngle() - 75.0) < 2.0) {
+                if (Math.abs(piviotMotor.getPosition()-IntakeConstants.INTAKE_DEPLOYED_ANGLE) < 2.5) {
                     currentState = desiredState;
                     transitioningState = IntakeTransition.NONE;
                 }
             }
 
             case RETRACTING -> {
-                io.setDeploymentAngle(0.0);
+                piviotMotor.setPosition(IntakeConstants.INTAKE_RETRACTED_ANGLE, 0);
 
-                if (Math.abs(io.getDeploymentAngle()) < 2.0) {
+                if (Math.abs(piviotMotor.getPosition()) < 2.5) {
                     currentState = desiredState;
                     transitioningState = IntakeTransition.NONE;
                 }
@@ -78,26 +81,28 @@ public class Intake extends SubsystemBase {
         switch (currentState) {
 
             case DISABLED -> {// no suprises when the robot gets reenabled
-                io.setSpeed(0.0);
+                piviotMotor.set(0);
+                rollerMotor.set(0);
             }
 
             case INTAKE -> { // to reach this, we know the intake is already deployed
-                io.setSpeed(IntakeConstants.INTAKE_SPEED);
+                rollerMotor.set(IntakeConstants.INTAKE_ROLLER_SPEED);
             }
 
             case OUTTAKE -> { // to reach this, we know the intake is already deployed
-                io.setSpeed(-IntakeConstants.INTAKE_SPEED);
+                rollerMotor.set(-IntakeConstants.INTAKE_ROLLER_SPEED);
             }
 
             default -> {
-                io.setSpeed(0.0);
+                desiredState = IntakeState.DISABLED;
             }
         }
     }
 
     @Override
     public void periodic() {
-        io.periodic();
+        piviotMotor.periodicUpdateLogger();
+        rollerMotor.periodicUpdateLogger();
 
         if (currentState != desiredState
                 || transitioningState != IntakeTransition.NONE) {

@@ -1,13 +1,14 @@
 package frc.robot.subsystems.drive.constants;
 
+import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.util.Units;
 
 /**
  * Alpha bot (REV NEO/Spark + SDS MK4c) settings. This is the Spark-side equivalent of
- * TunerConstants. Every value marked TODO is a placeholder: measure or tune it on the robot.
+ * TunerConstants.
  *
- * <p>AI Generated File!!!
+ * AI Generated File!!!
  */
 public final class AlphaConstants extends DriveConstants {
   private AlphaConstants() {}
@@ -80,6 +81,9 @@ public final class AlphaConstants extends DriveConstants {
   // ---------------------------------------------------------------------------
   // Per-module hardware: CAN IDs, encoder zeros, inversions
   // ---------------------------------------------------------------------------
+
+  public static final CANPort CAN_PORT = CANPort.CAN_S0;
+
   public static final SparkModuleConfig FL = new SparkModuleConfig(1, 2, false, false, true);
 
   public static final SparkModuleConfig FR = new SparkModuleConfig(3, 4, false, false, true);

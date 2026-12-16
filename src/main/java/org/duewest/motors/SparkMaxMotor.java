@@ -1,20 +1,40 @@
 package org.duewest.motors;
 
+import org.duewest.motors.utils.FFConfig;
+import org.duewest.motors.utils.MotorLogger;
+import org.duewest.motors.utils.PIDFConfig;
 import org.wpilib.hardware.bus.CANPort;
 
+import com.revrobotics.PersistMode;
+import com.revrobotics.ResetMode;
+import com.revrobotics.spark.ClosedLoopSlot;
 import com.revrobotics.spark.SparkLowLevel.ControlType;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.SparkMaxConfig;
 
-public class SparkMaxMotor implements BaseMotor {
+public class SparkMaxMotor extends BaseMotor {
 
     private final SparkMax sparkMax;
     private final SparkMaxConfig config;
 
-    public SparkMaxMotor(CANPort canPort, int canId) {
-        sparkMax = new SparkMax(canPort, canId, MotorType.kBrushless);
-        config = new SparkMaxConfig();
+    public SparkMaxMotor(String name, String path, CANPort canPort, int canId) {
+        this.sparkMax = new SparkMax(canPort, canId, MotorType.kBrushless);
+        this.config = new SparkMaxConfig();
+
+        logger = new MotorLogger(name, path, this);
+    }
+
+    private static ClosedLoopSlot toSlot(int slot) {
+        ClosedLoopSlot[] slots = ClosedLoopSlot.values();
+        if (slot < 0 || slot >= slots.length) {
+            return slots[0];
+        }
+        return slots[slot];
+    }
+
+    private void applyConfig() {
+        sparkMax.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
     }
 
     @Override
@@ -28,28 +48,28 @@ public class SparkMaxMotor implements BaseMotor {
     }
 
     @Override
-    public void setVelocity(double velocity) {
-        sparkMax.getClosedLoopController().setSetpoint(velocity, ControlType.kVelocity);
+    /**
+     * @param velocity Velocity of the motor in RPM
+     * @param slot REV slots 0-3
+     */
+    public void setVelocity(double velocity, int slot) {
+        sparkMax.getClosedLoopController().setSetpoint(velocity, ControlType.kVelocity, toSlot(slot));
     }
 
     @Override
-    public void setPosition(double position) {
-        sparkMax.getClosedLoopController().setSetpoint(position, ControlType.kPosition);
+    public void setPosition(double position, int slot) {
+        sparkMax.getClosedLoopController().setSetpoint(position, ControlType.kPosition, toSlot(slot));
     }
 
     @Override
     public void follow(BaseMotor leader, boolean opposeDirection) {
         if (leader instanceof SparkMaxMotor sparkLeader) {
             config.follow(sparkLeader.sparkMax.getDeviceId(), opposeDirection);
+            applyConfig();
         } else {
             throw new IllegalArgumentException(
                     "Spark MAX cannot follow a different motor controller type.");
         }
-    }
-
-    @Override
-    public void stop() {
-        sparkMax.stopMotor();
     }
 
     @Override
@@ -65,25 +85,47 @@ public class SparkMaxMotor implements BaseMotor {
 
     @Override
     public double getAppliedVoltage() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getAppliedVoltage'");
+        return sparkMax.getAppliedOutput().get(0.0) * sparkMax.getBusVoltage().get(0.0);
     }
 
     @Override
     public double getCurrent() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getCurrent'");
+        return sparkMax.getOutputCurrent().get(0.0);
     }
 
     @Override
     public boolean isConnected() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'isConnected'");
+        return getPosition() != 0.0 || getVelocity() != 0.0 || getAppliedVoltage() != 0.0;
     }
 
     @Override
     public double getTemperature() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getTemperature'");
+        return sparkMax.getMotorTemperature().get(0.0);
+    }
+
+    @Override
+    void setPIDF(int slot, PIDFConfig pidfConfig) {
+        ClosedLoopSlot closedLoopSlot = toSlot(slot);
+        FFConfig ffConfig = pidfConfig.ffConfig();
+
+        config.closedLoop.pid(pidfConfig.P(), pidfConfig.I(), pidfConfig.D(), closedLoopSlot);
+
+        config.closedLoop.feedForward
+                .kS(ffConfig.kS(), closedLoopSlot)
+                .kV(ffConfig.kV(), closedLoopSlot)
+                .kA(ffConfig.kA(), closedLoopSlot);
+
+        if (ffConfig.kCos() != 0) {
+            config.closedLoop.feedForward
+                    .kG(0, closedLoopSlot)
+                    .kCos(ffConfig.kCos(), closedLoopSlot)
+                    .kCosRatio(ffConfig.kCosRatio(), closedLoopSlot);
+        } else {
+            config.closedLoop.feedForward
+                    .kG(ffConfig.kG(), closedLoopSlot)
+                    .kCos(0, closedLoopSlot);
+        }
+
+        applyConfig();
     }
 }
