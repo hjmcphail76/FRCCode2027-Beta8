@@ -9,6 +9,8 @@ package frc.robot;
 
 import org.wpilib.driverstation.GenericHID;
 import org.wpilib.driverstation.XboxController;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.system.Models;
 import org.duewest.motors.MotorFactory;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.button.CommandXboxController;
@@ -50,7 +52,8 @@ public class RobotContainer {
       case REAL:
         switch (RobotConstants.robot) {
           case COMP:
-            drive = new Drive(new GyroIOPigeon2(), lidar, new ModuleIOTalonFX(TunerConstants.FrontLeft),
+            drive = new Drive(new GyroIOPigeon2(), lidar,
+                new ModuleIOTalonFX(TunerConstants.FrontLeft),
                 new ModuleIOTalonFX(TunerConstants.FrontRight),
                 new ModuleIOTalonFX(TunerConstants.BackLeft),
                 new ModuleIOTalonFX(TunerConstants.BackRight));
@@ -85,6 +88,19 @@ public class RobotContainer {
             new ModuleIOSim(TunerConstants.FrontRight),
             new ModuleIOSim(TunerConstants.BackLeft),
             new ModuleIOSim(TunerConstants.BackRight));
+
+        intake = new Intake(
+            MotorFactory.createTwoStateModeledSimMotor(
+                "Intake-Pivot",
+                "Intake",
+                Models.singleJointedArmFromSysId(0, 0),
+                DCMotor.getKrakenX44(1)),
+
+            MotorFactory.createOneStateModeledSimMotor(
+                "Intake-Pivot",
+                "Intake",
+                Models.flywheelFromSysId(0, 0),
+                DCMotor.getKrakenX44(1)));
         break;
 
       default:

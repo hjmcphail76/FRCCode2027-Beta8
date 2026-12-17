@@ -27,7 +27,7 @@ public class DriveConstants {
     public static final double MAX_DRIVE_PERCENTAGE = 1;
   }
 
-  public static final double ODOMETRY_FREQUENCY = TunerConstants.kCANBus.isNetworkFD() ? 250.0 : 100.0;
+  public static final double ODOMETRY_FREQUENCY = 250; //100
 
   public static final double DRIVE_BASE_RADIUS = Arrays.stream(getModuleTranslations())
       .mapToDouble(Translation2d::getNorm).max().orElse(0.0);
