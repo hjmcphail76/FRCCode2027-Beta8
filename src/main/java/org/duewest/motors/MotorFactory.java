@@ -1,5 +1,7 @@
 package org.duewest.motors;
 
+import org.duewest.motors.utils.FFConfig;
+import org.duewest.motors.utils.PIDFConfig;
 import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.linalg.MatBuilder;
 import org.wpilib.math.numbers.N1;
@@ -35,7 +37,9 @@ public final class MotorFactory {
     }
 
     public static BaseMotor createTwoStateModeledSimMotor(String name, String path, LinearSystem<N2, N1, N2> model, DCMotor gearbox) {
-        return new SimMotor(name, path, model, gearbox);
+        SimMotor motor = new SimMotor(name, path, model, gearbox);
+        motor.setPIDF(0, new PIDFConfig(1,0,0, FFConfig.defaults()));
+        return motor;
     }
 
     public static BaseMotor createOneStateModeledSimMotor(
@@ -50,6 +54,8 @@ public final class MotorFactory {
                 MatBuilder.fill(Nat.N2(), Nat.N2(), 1, 0, 0, 1),
                 MatBuilder.fill(Nat.N2(), Nat.N1(), 0, 0));
 
-        return new SimMotor(name, path, augmented, gearbox);
+        SimMotor motor = new SimMotor(name, path, augmented, gearbox);
+        motor.setPIDF(0, new PIDFConfig(1,0,0, FFConfig.defaults()));
+        return motor;
     }
 }

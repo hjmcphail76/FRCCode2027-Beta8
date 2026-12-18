@@ -86,7 +86,7 @@ public abstract class BaseMotor {
      */
     public abstract double getTemperature();
 
-    abstract void setPIDF(int slot, PIDFConfig pidfConfig);
+    public abstract void setPIDF(int slot, PIDFConfig pidfConfig);
 
     public void periodicUpdateLogger() {
         if (logger != null)

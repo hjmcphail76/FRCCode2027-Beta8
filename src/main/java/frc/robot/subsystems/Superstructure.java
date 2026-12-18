@@ -9,7 +9,6 @@ import frc.robot.subsystems.intake.Intake;
 import frc.robot.subsystems.intake.IntakeConstants;
 import frc.robot.subsystems.intake.IntakeConstants.IntakeState;
 
-
 public class Superstructure extends SubsystemBase {
 
     private final Drive drive;
@@ -22,13 +21,16 @@ public class Superstructure extends SubsystemBase {
         DISABLED, // DS disabled, no unexpected movement should occur on reenable
         IDLE, // No current action required
         INTAKE, // Intaking at a high level
+        REVERSE_INTAKE,
         HOME // Returning to homed positions for all subsystems
     }
 
     private enum CurrentState {
         DISABLED,
         IDLE,
+        WAITING_INTAKE_SUBSYSTEM,
         INTAKING,
+        REVERSE_INTAKING,
         HOMING
     }
 
@@ -56,34 +58,69 @@ public class Superstructure extends SubsystemBase {
         applyStates();
     }
 
-    private CurrentState handleStateTransitions() {
-        return switch (wantedState) {
-            // if we want this, we must do this first as a transition to the next state
-            case DISABLED -> CurrentState.DISABLED;
-            case IDLE -> CurrentState.IDLE;
-            case INTAKE -> CurrentState.INTAKING;
-            case HOME -> CurrentState.HOMING;
-        };
-    }
+private CurrentState handleStateTransitions() {
+    switch (wantedState) {
+        case DISABLED -> {
+            return CurrentState.DISABLED;
+        }
 
-    private void applyStates() {
-        switch (currentState) {
-            case DISABLED -> {
-                intake.setWantedState(IntakeConstants.IntakeState.DISABLED);
-                // disable other subsystems movement here
-            }
-            case IDLE -> {
-                intake.setWantedState(IntakeConstants.IntakeState.IDLE);
-                // set other subsystems to idle here
-            }
-            case INTAKING -> {
-                intake.setWantedState(IntakeConstants.IntakeState.INTAKE);
-            }
-            case HOMING -> {
-                intake.setWantedState(IntakeConstants.IntakeState.HOME);
+        case IDLE -> {
+            return CurrentState.IDLE;
+        }
+
+        case INTAKE -> {
+            if (intake.atState(IntakeState.INTAKE)) {
+                return CurrentState.INTAKING;
+            } else {
+                return CurrentState.WAITING_INTAKE_SUBSYSTEM;
             }
         }
+
+        case REVERSE_INTAKE -> {
+            if (intake.atState(IntakeState.OUTTAKE)) {
+                return CurrentState.REVERSE_INTAKING;
+            } else {
+                return CurrentState.WAITING_INTAKE_SUBSYSTEM;
+            }
+        }
+
+        case HOME -> {
+            return CurrentState.HOMING;
+        }
     }
+
+    // Unreachable if every WantedState is handled above, but Java requires a return
+    return CurrentState.DISABLED;
+}
+
+private void applyStates() {
+    switch (currentState) {
+        case DISABLED -> {
+            intake.setWantedState(IntakeState.DISABLED);
+        }
+        case IDLE -> {
+            intake.setWantedState(IntakeState.IDLE);
+        }
+        case WAITING_INTAKE_SUBSYSTEM -> {
+            // Keep commanding the intake toward the target while we wait for it
+            if (wantedState == WantedState.REVERSE_INTAKE) {
+                intake.setWantedState(IntakeState.OUTTAKE);
+            } else {
+                intake.setWantedState(IntakeState.INTAKE);
+            }
+        }
+        case INTAKING -> {
+            intake.setWantedState(IntakeState.INTAKE);
+            // anything that should only run once the intake is deployed goes here
+        }
+        case REVERSE_INTAKING -> {
+            intake.setWantedState(IntakeState.OUTTAKE);
+        }
+        case HOMING -> {
+            intake.setWantedState(IntakeState.HOME);
+        }
+    }
+}
 
     /**
      * Sets the wanted super state directly.

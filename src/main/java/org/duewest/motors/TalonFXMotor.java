@@ -155,7 +155,7 @@ public class TalonFXMotor extends BaseMotor {
     }
 
     @Override
-    void setPIDF(int slot, PIDFConfig pidfConfig) {
+    public void setPIDF(int slot, PIDFConfig pidfConfig) {
         SlotConfigs slotConfigs = new SlotConfigs();
         slotConfigs.SlotNumber = slot;
 

@@ -104,7 +104,7 @@ public class SparkMaxMotor extends BaseMotor {
     }
 
     @Override
-    void setPIDF(int slot, PIDFConfig pidfConfig) {
+    public void setPIDF(int slot, PIDFConfig pidfConfig) {
         ClosedLoopSlot closedLoopSlot = toSlot(slot);
         FFConfig ffConfig = pidfConfig.ffConfig();
 

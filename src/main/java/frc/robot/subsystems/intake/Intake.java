@@ -4,9 +4,10 @@ package frc.robot.subsystems.intake;
 import org.duewest.motors.BaseMotor;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command2.SubsystemBase;
+import org.wpilib.command2.WaitCommand;
 
 import frc.robot.subsystems.intake.IntakeConstants.IntakeState;
-import frc.robot.subsystems.intake.IntakeConstants.IntakeTransition;
+import frc.robot.subsystems.intake.IntakeConstants.IntakeTransitionState;
 
 public class Intake extends SubsystemBase {
 
@@ -16,7 +17,7 @@ public class Intake extends SubsystemBase {
     private IntakeState currentState = IntakeState.DISABLED;
     private IntakeState wantedState = IntakeState.DISABLED;
 
-    private IntakeTransition transitioningState = IntakeTransition.NONE;
+    private IntakeTransitionState transitioningState = IntakeTransitionState.NONE;
 
     public Intake(BaseMotor piviotMotor, BaseMotor rollerMotor) {
         this.piviotMotor = piviotMotor;
@@ -33,18 +34,18 @@ public class Intake extends SubsystemBase {
 
     public boolean atState(IntakeState state) {
         return currentState == state
-                && transitioningState == IntakeTransition.NONE;
+                && transitioningState == IntakeTransitionState.NONE;
     }
 
     private void handleTransitions() {
 
         // Determine which transition is necessary
-        if (transitioningState == IntakeTransition.NONE) {
+        if (transitioningState == IntakeTransitionState.NONE) {
 
             if (wantedState == IntakeState.INTAKE || wantedState == IntakeState.OUTTAKE) { // If we need to intake or
                                                                                            // outtake, must drop the
                                                                                            // intake first
-                transitioningState = IntakeTransition.DEPLOYING;
+                transitioningState = IntakeTransitionState.DEPLOYING;
             }
         }
 
@@ -52,21 +53,21 @@ public class Intake extends SubsystemBase {
         switch (transitioningState) {
 
             case DEPLOYING -> {
-                piviotMotor.setPosition(IntakeConstants.INTAKE_DEPLOYED_ANGLE, 0);
-                System.out.println("DEPLOYING");
+                piviotMotor.setPosition(IntakeConstants.INTAKE_DEPLOYED_POSITION, 0);
+                System.out.println(piviotMotor.getAppliedVoltage());
 
-                if (Math.abs(piviotMotor.getPosition() - IntakeConstants.INTAKE_DEPLOYED_ANGLE) < 2.5) {
+                if (Math.abs(piviotMotor.getPosition() - IntakeConstants.INTAKE_DEPLOYED_POSITION) < 2.5) {
                     currentState = wantedState;
-                    transitioningState = IntakeTransition.NONE;
+                    transitioningState = IntakeTransitionState.NONE;
                 }
             }
 
             case RETRACTING -> {
-                piviotMotor.setPosition(IntakeConstants.INTAKE_RETRACTED_ANGLE, 0);
+                piviotMotor.setPosition(IntakeConstants.INTAKE_RETRACTED_POSITION, 0);
 
                 if (Math.abs(piviotMotor.getPosition()) < 2.5) {
                     currentState = wantedState;
-                    transitioningState = IntakeTransition.NONE;
+                    transitioningState = IntakeTransitionState.NONE;
                 }
             }
 
@@ -96,9 +97,15 @@ public class Intake extends SubsystemBase {
             case OUTTAKE -> { // to reach this, we know the intake is already deployed
                 rollerMotor.set(-IntakeConstants.INTAKE_ROLLER_SPEED);
             }
-
+            case HOME -> {
+            }
+            case IDLE -> {
+                piviotMotor.set(0);
+                rollerMotor.set(0);
+            }
+            case JOSTLE -> {
+            }
             default -> {
-                wantedState = IntakeState.DISABLED;
             }
         }
     }
@@ -110,9 +117,14 @@ public class Intake extends SubsystemBase {
 
         Logger.recordOutput("Intake/CurrentState", currentState);
         Logger.recordOutput("Intake/WantedState", wantedState);
+        Logger.recordOutput("Intake/TransitioningState", transitioningState);
+
+        if (wantedState.equals(IntakeState.IDLE)) {
+            transitioningState = IntakeTransitionState.NONE;
+        }
 
         if (currentState != wantedState
-                || transitioningState != IntakeTransition.NONE) {
+                || transitioningState != IntakeTransitionState.NONE) {
 
             handleTransitions();
 

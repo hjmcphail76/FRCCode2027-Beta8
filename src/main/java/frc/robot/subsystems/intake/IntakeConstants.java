@@ -9,7 +9,7 @@ public class IntakeConstants {
         HOME, INTAKE, OUTTAKE, DISABLED, IDLE, JOSTLE
     }
 
-    public enum IntakeTransition {
+    public enum IntakeTransitionState {
         NONE,
         DEPLOYING,
         RETRACTING,
@@ -22,8 +22,8 @@ public class IntakeConstants {
     public static final int DEPLOYMENT_MOTOR_CAN_ID = 5;
     public static final double INTAKE_ROLLER_SPEED = 1.0;
 
-    public static final double INTAKE_DEPLOYED_ANGLE = 110;
-    public static final double INTAKE_RETRACTED_ANGLE = 0;
+    public static final double INTAKE_DEPLOYED_POSITION = 3;
+    public static final double INTAKE_RETRACTED_POSITION = 0;
 
     public static final PIDFConfig DEPLOYMENT_MOTOR_PIDF_CONFIG = new PIDFConfig(1, 0, 0, new FFConfig(0, 0, 0, 0, 0, 0));
 }

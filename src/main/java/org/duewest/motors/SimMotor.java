@@ -10,6 +10,7 @@ import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.system.LinearSystem;
 import org.wpilib.math.util.Units;
 import org.wpilib.simulation.DCMotorSim;
+import org.wpilib.system.Timer;
 
 public class SimMotor extends BaseMotor {
 
@@ -30,6 +31,7 @@ public class SimMotor extends BaseMotor {
 
     private BaseMotor leader = null;
     private boolean opposeLeader = false;
+    private double m_lastTimestamp = Timer.getTimestamp();
 
     public SimMotor(String name, String path, LinearSystem<N2, N1, N2> system, DCMotor gearbox) {
         motor = new DCMotorSim(
@@ -44,8 +46,18 @@ public class SimMotor extends BaseMotor {
         logger = new MotorLogger(name, path, this);
     }
 
-    /** Call every loop (e.g. from the subsystem's simulationPeriodic()). */
-    public void update(double dtSeconds) {
+    @Override
+    public void periodicUpdateLogger() {
+        if (logger != null)
+            logger.periodicLog();
+        double currentTimestamp = Timer.getTimestamp();
+        double dt = currentTimestamp - m_lastTimestamp;
+        m_lastTimestamp = currentTimestamp;
+
+        simMotorUpdate(dt);
+    }
+
+    private void simMotorUpdate(double dtSeconds) {
         if (leader != null) {
             double v = leader.getAppliedVoltage();
             appliedVolts = opposeLeader ? -v : v;
@@ -128,8 +140,8 @@ public class SimMotor extends BaseMotor {
     }
 
     @Override
-    void setPIDF(int slot, PIDFConfig pidfConfig) {
-        // controllers[slot].setPID(pidfConfig.P(), pidfConfig.I(), pidfConfig.D());
+    public void setPIDF(int slot, PIDFConfig pidfConfig) {
+        pidControllers[slot].setPID(pidfConfig.P(), pidfConfig.I(), pidfConfig.D());
         // kF[slot] = pidfConfig.ffConfig();
     }
 }
