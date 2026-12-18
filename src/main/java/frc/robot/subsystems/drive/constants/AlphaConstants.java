@@ -10,7 +10,7 @@ import org.wpilib.math.util.Units;
  *
  * AI Generated File!!!
  */
-public final class AlphaConstants extends DriveConstants {
+public final class AlphaConstants {
   private AlphaConstants() {}
 
   /** Per-module hardware settings consumed by ModuleIOSpark. */

@@ -9,14 +9,7 @@ import frc.robot.subsystems.intake.Intake;
 import frc.robot.subsystems.intake.IntakeConstants;
 import frc.robot.subsystems.intake.IntakeConstants.IntakeState;
 
-/**
- * Superstructure operates as a state machine with two layers: a
- * {@link WantedState} set by
- * commands or auto routines, and an internal {@link CurrentState} that reflects
- * what the robot
- * is actually doing each cycle. Each state drives the subsystems to their
- * appropriate behaviors.
- */
+
 public class Superstructure extends SubsystemBase {
 
     private final Drive drive;
@@ -76,18 +69,18 @@ public class Superstructure extends SubsystemBase {
     private void applyStates() {
         switch (currentState) {
             case DISABLED -> {
-                intake.setDesiredState(IntakeConstants.IntakeState.DISABLED);
+                intake.setWantedState(IntakeConstants.IntakeState.DISABLED);
                 // disable other subsystems movement here
             }
             case IDLE -> {
-                intake.setDesiredState(IntakeConstants.IntakeState.IDLE);
+                intake.setWantedState(IntakeConstants.IntakeState.IDLE);
                 // set other subsystems to idle here
             }
             case INTAKING -> {
-                intake.setDesiredState(IntakeConstants.IntakeState.INTAKE);
+                intake.setWantedState(IntakeConstants.IntakeState.INTAKE);
             }
             case HOMING -> {
-                intake.setDesiredState(IntakeConstants.IntakeState.HOME);
+                intake.setWantedState(IntakeConstants.IntakeState.HOME);
             }
         }
     }

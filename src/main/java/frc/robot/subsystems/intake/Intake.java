@@ -2,6 +2,7 @@
 package frc.robot.subsystems.intake;
 
 import org.duewest.motors.BaseMotor;
+import org.littletonrobotics.junction.Logger;
 import org.wpilib.command2.SubsystemBase;
 
 import frc.robot.subsystems.intake.IntakeConstants.IntakeState;
@@ -13,7 +14,7 @@ public class Intake extends SubsystemBase {
     private final BaseMotor rollerMotor;
 
     private IntakeState currentState = IntakeState.DISABLED;
-    private IntakeState desiredState = IntakeState.DISABLED;
+    private IntakeState wantedState = IntakeState.DISABLED;
 
     private IntakeTransition transitioningState = IntakeTransition.NONE;
 
@@ -22,8 +23,8 @@ public class Intake extends SubsystemBase {
         this.rollerMotor = rollerMotor;
     }
 
-    public void setDesiredState(IntakeState state) {
-        desiredState = state;
+    public void setWantedState(IntakeState state) {
+        wantedState = state;
     }
 
     public IntakeState getCurrentState() {
@@ -40,19 +41,22 @@ public class Intake extends SubsystemBase {
         // Determine which transition is necessary
         if (transitioningState == IntakeTransition.NONE) {
 
-            if (desiredState == IntakeState.INTAKE || desiredState == IntakeState.OUTTAKE) { //If we need to intake or outtake, must drop the intake first
+            if (wantedState == IntakeState.INTAKE || wantedState == IntakeState.OUTTAKE) { // If we need to intake or
+                                                                                           // outtake, must drop the
+                                                                                           // intake first
                 transitioningState = IntakeTransition.DEPLOYING;
             }
         }
 
-        //Actually handle the transition
+        // Actually handle the transition
         switch (transitioningState) {
- 
+
             case DEPLOYING -> {
                 piviotMotor.setPosition(IntakeConstants.INTAKE_DEPLOYED_ANGLE, 0);
+                System.out.println("DEPLOYING");
 
-                if (Math.abs(piviotMotor.getPosition()-IntakeConstants.INTAKE_DEPLOYED_ANGLE) < 2.5) {
-                    currentState = desiredState;
+                if (Math.abs(piviotMotor.getPosition() - IntakeConstants.INTAKE_DEPLOYED_ANGLE) < 2.5) {
+                    currentState = wantedState;
                     transitioningState = IntakeTransition.NONE;
                 }
             }
@@ -61,7 +65,7 @@ public class Intake extends SubsystemBase {
                 piviotMotor.setPosition(IntakeConstants.INTAKE_RETRACTED_ANGLE, 0);
 
                 if (Math.abs(piviotMotor.getPosition()) < 2.5) {
-                    currentState = desiredState;
+                    currentState = wantedState;
                     transitioningState = IntakeTransition.NONE;
                 }
             }
@@ -94,7 +98,7 @@ public class Intake extends SubsystemBase {
             }
 
             default -> {
-                desiredState = IntakeState.DISABLED;
+                wantedState = IntakeState.DISABLED;
             }
         }
     }
@@ -104,7 +108,10 @@ public class Intake extends SubsystemBase {
         piviotMotor.periodicUpdateLogger();
         rollerMotor.periodicUpdateLogger();
 
-        if (currentState != desiredState
+        Logger.recordOutput("Intake/CurrentState", currentState);
+        Logger.recordOutput("Intake/WantedState", wantedState);
+
+        if (currentState != wantedState
                 || transitioningState != IntakeTransition.NONE) {
 
             handleTransitions();

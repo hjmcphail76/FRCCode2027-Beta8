@@ -41,14 +41,14 @@ public class Module {
     this.constants = constants;
     driveDisconnectedAlert =
         new Alert(
-            "drive-motor-disconnected","Disconnected drive motor on module " + Integer.toString(index) + ".",
+            "drive-motor " + Integer.toString(index) +" disconnected","Disconnected drive motor on module " + Integer.toString(index) + ".",
             Level.HIGH);
     turnDisconnectedAlert =
         new Alert(
-            "turn-motor-disconnected","Disconnected turn motor on module " + Integer.toString(index) + ".", Level.HIGH);
+            "turn-motor " + Integer.toString(index) +  " disconnected","Disconnected turn motor on module " + Integer.toString(index) + ".", Level.HIGH);
     turnEncoderDisconnectedAlert =
         new Alert(
-            "turn-encoder-disconnected","Disconnected turn encoder on module " + Integer.toString(index) + ".",
+            "turn-encoder " + Integer.toString(index) + " disconnected","Disconnected turn encoder on module " + Integer.toString(index) + ".",
             Level.HIGH);
   }
 

@@ -13,9 +13,11 @@ import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.system.Models;
 import org.duewest.motors.MotorFactory;
 import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.CommandXboxController;
 import frc.robot.autonomous.AutomomousManager;
 import frc.robot.commands.drive.DriveCommands;
+import frc.robot.subsystems.Superstructure;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.drive.constants.AlphaConstants;
 import frc.robot.subsystems.drive.constants.TunerConstants;
@@ -30,6 +32,8 @@ import frc.robot.subsystems.intake.IntakeConstants;
 import frc.robot.subsystems.sheriff_scanner.LidarIO;
 
 public class RobotContainer {
+
+  private Superstructure superstructure;
 
   private Drive drive;
   private Intake intake;
@@ -93,14 +97,15 @@ public class RobotContainer {
             MotorFactory.createTwoStateModeledSimMotor(
                 "Intake-Pivot",
                 "Intake",
-                Models.singleJointedArmFromSysId(0, 0),
+                Models.singleJointedArmFromPhysicalConstants(DCMotor.getKrakenX44(1), 1, 32),
                 DCMotor.getKrakenX44(1)),
 
             MotorFactory.createOneStateModeledSimMotor(
-                "Intake-Pivot",
+                "Intake-Roller",
                 "Intake",
-                Models.flywheelFromSysId(0, 0),
+                Models.flywheelFromPhysicalConstants(DCMotor.getKrakenX44(1), 1, 5),
                 DCMotor.getKrakenX44(1)));
+
         break;
 
       default:
@@ -121,6 +126,8 @@ public class RobotContainer {
         break;
     }
 
+    superstructure = new Superstructure(drive, intake);
+
     configureButtonBindings();
   }
 
@@ -132,6 +139,10 @@ public class RobotContainer {
             () -> -driverController.getLeftY(),
             () -> -driverController.getLeftX(),
             () -> -driverController.getRightX()));
+
+    driverController.a()
+        .onTrue(Commands.runOnce(() -> superstructure.setWantedState(Superstructure.WantedState.INTAKE)))
+        .onFalse(Commands.runOnce(() -> superstructure.setWantedState(Superstructure.WantedState.IDLE)));
 
   }
 

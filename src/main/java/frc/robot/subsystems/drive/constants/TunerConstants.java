@@ -22,7 +22,7 @@ import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.units.measure.*;
 
-public class TunerConstants extends DriveConstants {
+public class TunerConstants {
   // Both sets of gains need to be tuned to your individual robot.
 
   // The steer motor uses any SwerveModule.SteerRequestType control request with

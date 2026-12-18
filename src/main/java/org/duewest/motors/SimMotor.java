@@ -31,8 +31,6 @@ public class SimMotor extends BaseMotor {
     private BaseMotor leader = null;
     private boolean opposeLeader = false;
 
-    MotorLogger logger;
-
     public SimMotor(String name, String path, LinearSystem<N2, N1, N2> system, DCMotor gearbox) {
         motor = new DCMotorSim(
                 system,
