@@ -6,7 +6,6 @@ import org.wpilib.driverstation.RobotState;
 
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.intake.Intake;
-import frc.robot.subsystems.intake.IntakeConstants;
 import frc.robot.subsystems.intake.IntakeConstants.IntakeState;
 
 public class Superstructure extends SubsystemBase {

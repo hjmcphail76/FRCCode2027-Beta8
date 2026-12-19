@@ -1,4 +1,4 @@
-package org.duewest.utils;
+package org.duewestrobotics.utils;
 
 public class SwerveUtils {
 

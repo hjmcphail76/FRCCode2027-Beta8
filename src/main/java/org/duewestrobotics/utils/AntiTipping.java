@@ -1,4 +1,4 @@
-package org.duewest.utils;
+package org.duewestrobotics.utils;
 
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.geometry.Rotation2d;

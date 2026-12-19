@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file
 // at the root directory of this project.
 
-package org.duewest.utils;
+package org.duewestrobotics.utils;
 
 import com.ctre.phoenix6.StatusCode;
 import java.util.function.Supplier;

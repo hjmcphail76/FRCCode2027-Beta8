@@ -1,4 +1,4 @@
-package org.duewest.utils;
+package org.duewestrobotics.utils;
 
 import java.util.List;
 import java.util.function.Supplier;

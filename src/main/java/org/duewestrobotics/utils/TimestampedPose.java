@@ -1,4 +1,4 @@
-package org.duewest.utils;
+package org.duewestrobotics.utils;
 
 import org.wpilib.math.geometry.Pose2d;
 

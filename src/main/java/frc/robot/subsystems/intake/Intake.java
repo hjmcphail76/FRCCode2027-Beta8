@@ -1,10 +1,9 @@
 
 package frc.robot.subsystems.intake;
 
-import org.duewest.motors.BaseMotor;
+import org.duewestrobotics.motors.BaseMotor;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command2.SubsystemBase;
-import org.wpilib.command2.WaitCommand;
 
 import frc.robot.subsystems.intake.IntakeConstants.IntakeState;
 import frc.robot.subsystems.intake.IntakeConstants.IntakeTransitionState;
@@ -16,7 +15,6 @@ public class Intake extends SubsystemBase {
 
     private IntakeState currentState = IntakeState.DISABLED;
     private IntakeState wantedState = IntakeState.DISABLED;
-
     private IntakeTransitionState transitioningState = IntakeTransitionState.NONE;
 
     public Intake(BaseMotor piviotMotor, BaseMotor rollerMotor) {

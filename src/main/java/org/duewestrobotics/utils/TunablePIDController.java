@@ -1,4 +1,4 @@
-package org.duewest.utils;
+package org.duewestrobotics.utils;
 
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 import org.wpilib.math.controller.PIDController;

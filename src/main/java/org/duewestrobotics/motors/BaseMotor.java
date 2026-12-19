@@ -1,8 +1,8 @@
 
-package org.duewest.motors;
+package org.duewestrobotics.motors;
 
-import org.duewest.motors.utils.MotorLogger;
-import org.duewest.motors.utils.PIDFConfig;
+import org.duewestrobotics.motors.base_motor_utils.MotorLogger;
+import org.duewestrobotics.motors.base_motor_utils.PIDFConfig;
 
 public abstract class BaseMotor {
 

@@ -34,18 +34,20 @@ import org.wpilib.command2.sysid.SysIdRoutine;
 import frc.robot.RobotConstants;
 import frc.robot.RobotConstants.Mode;
 import frc.robot.CowboyManager;
+import frc.robot.subsystems.Superstructure.WantedState;
 import frc.robot.subsystems.drive.constants.DriveConstants;
 import frc.robot.subsystems.drive.constants.TunerConstants;
 import frc.robot.subsystems.drive.gyro.GyroIO;
 import frc.robot.subsystems.drive.gyro.GyroIOInputsAutoLogged;
 import frc.robot.subsystems.drive.module.Module;
 import frc.robot.subsystems.drive.module.ModuleIO;
+import frc.robot.subsystems.intake.IntakeConstants.IntakeState;
 import frc.robot.subsystems.sheriff_scanner.LidarIO;
 
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
-import org.duewest.utils.TimestampedPose;
+import org.duewestrobotics.utils.TimestampedPose;
 import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
 
@@ -72,6 +74,17 @@ public class Drive extends SubsystemBase {
       lastModulePositions, Pose2d.ZERO);
 
   private final FollowPathV2.Builder bLinePathBuilder;
+
+  enum DriveState {
+    DISABLED,
+    IDLE,
+    TELEOP_REGULAR,
+    TELEOP_ROTATION_OVERRIDE,
+    PID_AUTO_ALIGN
+  }
+
+  private DriveState currentState = DriveState.DISABLED;
+  private DriveState wantedState = DriveState.IDLE;
 
   public Drive(
       GyroIO gyroIO,
@@ -126,13 +139,6 @@ public class Drive extends SubsystemBase {
     }
     odometryLock.unlock();
 
-    // Stop moving when disabled
-    if (RobotState.isDisabled()) {
-      for (var module : modules) {
-        module.stop();
-      }
-    }
-
     // Log empty setpoint states when disabled
     if (RobotState.isDisabled()) {
       Logger.recordOutput("SwerveStates/Setpoints", new SwerveModuleVelocity[] {});
@@ -168,12 +174,45 @@ public class Drive extends SubsystemBase {
 
       // Apply update
       poseEstimator.updateWithTime(sampleTimestamps[i], rawGyroRotation, modulePositions);
-
-      updateOdometrySensorMeasurements();
     }
 
+    updateOdometrySensorMeasurements();
     // Update gyro alert
     gyroDisconnectedAlert.set(!gyroInputs.connected && RobotConstants.currentMode != Mode.SIM);
+
+  }
+
+  private DriveState handleStateTransitions() {
+    // no transitions for most of these so we can jump straight to the
+    switch (wantedState) {
+      case DISABLED -> {
+        return DriveState.DISABLED;
+      }
+
+      case IDLE -> {
+        return DriveState.IDLE;
+      }
+    }
+
+    // Unreachable if every WantedState is handled above, but Java requires a return
+    return DriveState.DISABLED;
+  }
+
+  private void applyStates() {
+    switch (currentState) {
+      case DISABLED -> {
+
+      }
+      case IDLE -> {
+
+      }
+      case PID_AUTO_ALIGN -> {
+      }
+      case TELEOP_REGULAR -> {
+      }
+      case TELEOP_ROTATION_OVERRIDE -> {
+      }
+    }
   }
 
   public FollowPathV2.Builder getBLineBuilder() {
@@ -209,7 +248,8 @@ public class Drive extends SubsystemBase {
 
     SwerveModuleVelocity[] setpointVelocities = kinematics.toSwerveModuleVelocities(discreteSpeeds);
 
-    setpointVelocities = SwerveDriveKinematics.desaturateWheelVelocities(setpointVelocities, TunerConstants.kSpeedAt12Volts);
+    setpointVelocities = SwerveDriveKinematics.desaturateWheelVelocities(setpointVelocities,
+        TunerConstants.kSpeedAt12Volts);
 
     // Log unoptimized setpoints and setpoint speeds
     Logger.recordOutput("SwerveStates/Setpoints", setpointVelocities);

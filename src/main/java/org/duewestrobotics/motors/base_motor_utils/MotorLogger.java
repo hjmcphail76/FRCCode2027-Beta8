@@ -1,7 +1,7 @@
-package org.duewest.motors.utils;
+package org.duewestrobotics.motors.base_motor_utils;
 
-import org.duewest.motors.BaseMotor;
-import org.duewest.motors.SimMotor;
+import org.duewestrobotics.motors.BaseMotor;
+import org.duewestrobotics.motors.SimMotor;
 import org.littletonrobotics.junction.Logger;
 
 import com.ctre.phoenix6.hardware.TalonFX;

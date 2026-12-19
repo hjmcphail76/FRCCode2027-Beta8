@@ -1,8 +1,7 @@
-package org.duewest.motors;
+package org.duewestrobotics.motors;
 
-import org.duewest.motors.utils.MotorLogger;
-import org.duewest.motors.utils.PIDFConfig;
-
+import org.duewestrobotics.motors.base_motor_utils.MotorLogger;
+import org.duewestrobotics.motors.base_motor_utils.PIDFConfig;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N2;
