@@ -25,7 +25,7 @@ import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkFlexConfig;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import org.wpilib.math.util.MathUtil;
-import org.duewest.utils.SparkUtil;
+import org.duewestrobotics.utils.SparkUtil;
 import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.filter.Debouncer;
 import org.wpilib.math.geometry.Rotation2d;

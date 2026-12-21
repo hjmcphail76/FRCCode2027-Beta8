@@ -36,7 +36,7 @@ import frc.robot.subsystems.drive.PhoenixOdometryThread;
 import frc.robot.subsystems.drive.constants.DriveConstants;
 import frc.robot.subsystems.drive.constants.TunerConstants;
 
-import static org.duewest.utils.PhoenixUtil.*;
+import static org.duewestrobotics.utils.PhoenixUtil.*;
 
 import java.util.Queue;
 

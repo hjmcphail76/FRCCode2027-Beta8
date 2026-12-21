@@ -1,7 +1,7 @@
 package frc.robot.subsystems.intake;
 
-import org.duewest.motors.utils.FFConfig;
-import org.duewest.motors.utils.PIDFConfig;
+import org.duewestrobotics.motors.base_motor_utils.FFConfig;
+import org.duewestrobotics.motors.base_motor_utils.PIDFConfig;
 import org.wpilib.hardware.bus.CANPort;
 
 public class IntakeConstants {
@@ -18,8 +18,8 @@ public class IntakeConstants {
 
     public static final CANPort INTAKE_SUBSYSTEM_CAN_PORT = CANPort.CAN_S1; // assumes the whole subsystem is on one CAN
                                                                             // loop
-    public static final int ROLLER_MOTOR_CAN_ID = 5;
-    public static final int DEPLOYMENT_MOTOR_CAN_ID = 5;
+    public static final int ROLLER_MOTOR_CAN_ID = 14;
+    public static final int DEPLOYMENT_MOTOR_CAN_ID = 15;
     public static final double INTAKE_ROLLER_SPEED = 1.0;
 
     public static final double INTAKE_DEPLOYED_POSITION = 3;

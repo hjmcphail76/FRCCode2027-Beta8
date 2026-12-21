@@ -1,6 +1,6 @@
 package frc.robot.subsystems.sheriff_scanner;
 
-import org.duewest.utils.CowboyUtils;
+import org.duewestrobotics.utils.CowboyUtils;
 import org.wpilib.networktables.DoubleArraySubscriber;
 import org.wpilib.networktables.NetworkTable;
 import org.wpilib.networktables.NetworkTableInstance;

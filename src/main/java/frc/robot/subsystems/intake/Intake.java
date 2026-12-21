@@ -1,4 +1,3 @@
-
 package frc.robot.subsystems.intake;
 
 import org.duewestrobotics.motors.BaseMotor;
@@ -8,17 +7,32 @@ import org.wpilib.command2.SubsystemBase;
 import frc.robot.subsystems.intake.IntakeConstants.IntakeState;
 import frc.robot.subsystems.intake.IntakeConstants.IntakeTransitionState;
 
+/**
+ * Example state machine subsystem.
+ *
+ * Rules:
+ * - wantedState is set from outside (Superstructure) via setWantedState().
+ * - currentState and transitioningState are ONLY changed in handleTransitions().
+ * - A transition is committed: once started, only handleTransitions() ends it.
+ * - DISABLED always aborts any transition and zeroes the motors.
+ * - Other code asks atState() to know if the subsystem is ready.
+ */
 public class Intake extends SubsystemBase {
 
-    private final BaseMotor piviotMotor;
+    private static final double POSITION_TOLERANCE = 2.5;
+
+    private final BaseMotor pivotMotor;
     private final BaseMotor rollerMotor;
 
     private IntakeState currentState = IntakeState.DISABLED;
     private IntakeState wantedState = IntakeState.DISABLED;
     private IntakeTransitionState transitioningState = IntakeTransitionState.NONE;
 
-    public Intake(BaseMotor piviotMotor, BaseMotor rollerMotor) {
-        this.piviotMotor = piviotMotor;
+    // Last/current commanded pivot position, used to hold the mechanism at a point... if we disable, it gets set to null so we use wrapper class
+    private Double pivotTarget = null;
+
+    public Intake(BaseMotor pivotMotor, BaseMotor rollerMotor) {
+        this.pivotMotor = pivotMotor;
         this.rollerMotor = rollerMotor;
     }
 
@@ -30,40 +44,66 @@ public class Intake extends SubsystemBase {
         return currentState;
     }
 
+    /** True only when we are in the state AND no transition is in progress. */
     public boolean atState(IntakeState state) {
         return currentState == state
                 && transitioningState == IntakeTransitionState.NONE;
     }
 
+    /** States that need the intake deployed */
+    private boolean needsDeployed(IntakeState state) {
+        return state == IntakeState.INTAKE
+                || state == IntakeState.OUTTAKE
+                || state == IntakeState.JOSTLE;
+    }
+
+    //helper methods to check system positions
+
+    private boolean isDeployed() {
+        return Math.abs(pivotMotor.getPosition() - IntakeConstants.INTAKE_DEPLOYED_POSITION) < POSITION_TOLERANCE;
+    }
+
+    private boolean isRetracted() {
+        return Math.abs(pivotMotor.getPosition() - IntakeConstants.INTAKE_RETRACTED_POSITION) < POSITION_TOLERANCE;
+    }
+
+    /**
+     * Decides what currentState is. Starts, runs and finishes transitions. When no
+     * transition is active, currentState simply follows wantedState.
+     */
     private void handleTransitions() {
 
-        // Determine which transition is necessary
-        if (transitioningState == IntakeTransitionState.NONE) {
-
-            if (wantedState == IntakeState.INTAKE || wantedState == IntakeState.OUTTAKE) { // If we need to intake or
-                                                                                           // outtake, must drop the
-                                                                                           // intake first
-                transitioningState = IntakeTransitionState.DEPLOYING;
-            }
+        if (wantedState == IntakeState.DISABLED) {
+            transitioningState = IntakeTransitionState.NONE;
+            currentState = IntakeState.DISABLED;
+            return;
         }
 
-        // Actually handle the transition
+        // Start a transition only if the wanted state needs something we don't have
+        // yet. Intake and outtake need the intake dropped first.
+        if (transitioningState == IntakeTransitionState.NONE
+                && needsDeployed(wantedState) && !isDeployed()) {
+            transitioningState = IntakeTransitionState.DEPLOYING;
+        }
+
         switch (transitioningState) {
 
             case DEPLOYING -> {
-                piviotMotor.setPosition(IntakeConstants.INTAKE_DEPLOYED_POSITION, 0);
-                System.out.println(piviotMotor.getAppliedVoltage());
+                pivotTarget = IntakeConstants.INTAKE_DEPLOYED_POSITION;
+                pivotMotor.setPosition(pivotTarget, 0);
 
-                if (Math.abs(piviotMotor.getPosition() - IntakeConstants.INTAKE_DEPLOYED_POSITION) < 2.5) {
+                if (isDeployed()) {
                     currentState = wantedState;
                     transitioningState = IntakeTransitionState.NONE;
                 }
             }
 
+            // Not started automatically. Kept for when something asks for a retract.
             case RETRACTING -> {
-                piviotMotor.setPosition(IntakeConstants.INTAKE_RETRACTED_POSITION, 0);
+                pivotTarget = IntakeConstants.INTAKE_RETRACTED_POSITION;
+                pivotMotor.setPosition(pivotTarget, 0);
 
-                if (Math.abs(piviotMotor.getPosition()) < 2.5) {
+                if (isRetracted()) {
                     currentState = wantedState;
                     transitioningState = IntakeTransitionState.NONE;
                 }
@@ -73,61 +113,70 @@ public class Intake extends SubsystemBase {
 
             }
 
+            // Settled, so just follow the wanted state.
             case NONE -> {
-
+                currentState = wantedState;
             }
         }
     }
 
+    /** Runs the current state. Only called when no transition is active. */
     private void runCurrentState() {
 
         switch (currentState) {
 
-            case DISABLED -> {// no suprises when the robot gets reenabled
-                piviotMotor.set(0);
+            case DISABLED -> { // no surprises when the robot gets re-enabled
+                pivotMotor.set(0);
                 rollerMotor.set(0);
+                pivotTarget = null;
             }
 
             case INTAKE -> { // to reach this, we know the intake is already deployed
+                holdPivot();
                 rollerMotor.set(IntakeConstants.INTAKE_ROLLER_SPEED);
             }
 
             case OUTTAKE -> { // to reach this, we know the intake is already deployed
+                holdPivot();
                 rollerMotor.set(-IntakeConstants.INTAKE_ROLLER_SPEED);
             }
-            case HOME -> {
-            }
-            case IDLE -> {
-                piviotMotor.set(0);
+
+            case IDLE -> { // rollers off, pivot stays where it is
+                holdPivot();
                 rollerMotor.set(0);
             }
+
+            case HOME -> {
+            }
+
             case JOSTLE -> {
             }
-            default -> {
-            }
+        }
+    }
+
+    /** Keeps the pivot at its last commanded position instead of letting it go limp. */
+    private void holdPivot() {
+        if (pivotTarget != null) {
+            pivotMotor.setPosition(pivotTarget, 0);
+        } else {
+            pivotMotor.set(0);
         }
     }
 
     @Override
     public void periodic() {
-        piviotMotor.periodicUpdateLogger();
+        pivotMotor.periodicUpdateLogger();
         rollerMotor.periodicUpdateLogger();
+
+        handleTransitions();
+
+        if (transitioningState == IntakeTransitionState.NONE) {
+            runCurrentState();
+        }
 
         Logger.recordOutput("Intake/CurrentState", currentState);
         Logger.recordOutput("Intake/WantedState", wantedState);
         Logger.recordOutput("Intake/TransitioningState", transitioningState);
-
-        if (wantedState.equals(IntakeState.IDLE)) {
-            transitioningState = IntakeTransitionState.NONE;
-        }
-
-        if (currentState != wantedState
-                || transitioningState != IntakeTransitionState.NONE) {
-
-            handleTransitions();
-
-        } else {
-            runCurrentState();
-        }
+        Logger.recordOutput("Intake/PivotPosition", pivotMotor.getPosition());
     }
 }

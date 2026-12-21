@@ -34,14 +34,12 @@ import org.wpilib.command2.sysid.SysIdRoutine;
 import frc.robot.RobotConstants;
 import frc.robot.RobotConstants.Mode;
 import frc.robot.CowboyManager;
-import frc.robot.subsystems.Superstructure.WantedState;
 import frc.robot.subsystems.drive.constants.DriveConstants;
 import frc.robot.subsystems.drive.constants.TunerConstants;
 import frc.robot.subsystems.drive.gyro.GyroIO;
 import frc.robot.subsystems.drive.gyro.GyroIOInputsAutoLogged;
 import frc.robot.subsystems.drive.module.Module;
 import frc.robot.subsystems.drive.module.ModuleIO;
-import frc.robot.subsystems.intake.IntakeConstants.IntakeState;
 import frc.robot.subsystems.sheriff_scanner.LidarIO;
 
 import java.util.concurrent.locks.Lock;
@@ -75,7 +73,7 @@ public class Drive extends SubsystemBase {
 
   private final FollowPathV2.Builder bLinePathBuilder;
 
-  enum DriveState {
+  public enum DriveState {
     DISABLED,
     IDLE,
     TELEOP_REGULAR,
@@ -84,7 +82,9 @@ public class Drive extends SubsystemBase {
   }
 
   private DriveState currentState = DriveState.DISABLED;
-  private DriveState wantedState = DriveState.IDLE;
+  private DriveState wantedState = DriveState.DISABLED;
+
+  private Pose2d pidAutoAlignTarget = null; //if set to null, it will break out of autoalign and go back to the previous state
 
   public Drive(
       GyroIO gyroIO,
@@ -125,6 +125,14 @@ public class Drive extends SubsystemBase {
     FollowPathV2.setPoseLoggingConsumer(p -> Logger.recordOutput(p.getFirst(), p.getSecond()));
     FollowPathV2.setTranslationListLoggingConsumer(
         p -> Logger.recordOutput(p.getFirst(), p.getSecond()));
+  }
+
+  public void setWantedState(DriveState state) {
+    wantedState = state;
+  }
+
+  public DriveState getCurrentState() {
+    return currentState;
   }
 
   @Override
@@ -180,20 +188,40 @@ public class Drive extends SubsystemBase {
     // Update gyro alert
     gyroDisconnectedAlert.set(!gyroInputs.connected && RobotConstants.currentMode != Mode.SIM);
 
+    // Drive state machine
+
+    if (RobotState.isDisabled()) {
+      wantedState = DriveState.DISABLED;
+    }
+
+    currentState = handleStateTransitions();
+
+    Logger.recordOutput("Drive/CurrentState", currentState);
+    Logger.recordOutput("Drive/WantedState", wantedState);
+
+    applyStates();
   }
 
   private DriveState handleStateTransitions() {
-    // no transitions for most of these so we can jump straight to the
+    // no transitions for most (if not all) of these since the drive subsystem has
+    // no lower dependencies we have to wait on.
     switch (wantedState) {
-      case DISABLED -> {
+      case DriveState.DISABLED -> {
         return DriveState.DISABLED;
       }
-
-      case IDLE -> {
+      case DriveState.IDLE -> {
         return DriveState.IDLE;
       }
+      case DriveState.PID_AUTO_ALIGN -> {
+        return DriveState.PID_AUTO_ALIGN;
+      }
+      case DriveState.TELEOP_REGULAR -> {
+        return DriveState.TELEOP_REGULAR;
+      }
+      case DriveState.TELEOP_ROTATION_OVERRIDE -> {
+        return DriveState.TELEOP_ROTATION_OVERRIDE;
+      }
     }
-
     // Unreachable if every WantedState is handled above, but Java requires a return
     return DriveState.DISABLED;
   }
@@ -201,18 +229,27 @@ public class Drive extends SubsystemBase {
   private void applyStates() {
     switch (currentState) {
       case DISABLED -> {
-
+        runChassisVelocities(DriveConstants.ZERO_CHASSIS_VELOCITIES, false);
       }
       case IDLE -> {
-
+        runChassisVelocities(DriveConstants.ZERO_CHASSIS_VELOCITIES, false);
       }
       case PID_AUTO_ALIGN -> {
+
       }
       case TELEOP_REGULAR -> {
       }
       case TELEOP_ROTATION_OVERRIDE -> {
       }
     }
+  }
+
+  public void setPIDAutoAlignTarget(Pose2d pose) {
+    pidAutoAlignTarget = pose;
+  }
+
+  public Pose2d getPIDAutoAlignTarget() {
+    return pidAutoAlignTarget;
   }
 
   public FollowPathV2.Builder getBLineBuilder() {

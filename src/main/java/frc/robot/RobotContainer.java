@@ -11,7 +11,7 @@ import org.wpilib.driverstation.GenericHID;
 import org.wpilib.driverstation.XboxController;
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.system.Models;
-import org.duewest.motors.MotorFactory;
+import org.duewestrobotics.motors.MotorFactory;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.CommandXboxController;

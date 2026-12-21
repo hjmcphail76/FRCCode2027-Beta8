@@ -3,7 +3,7 @@ package frc.robot.subsystems.vision;
 import org.wpilib.smartdashboard.FieldObject2d;
 import frc.robot.subsystems.vision.VisionConstants.VisionSource;
 
-import org.duewest.utils.CowboyUtils;
+import org.duewestrobotics.utils.CowboyUtils;
 import org.photonvision.simulation.PhotonCameraSim;
 import org.photonvision.simulation.SimCameraProperties;
 

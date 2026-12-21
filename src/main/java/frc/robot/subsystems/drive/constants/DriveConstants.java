@@ -1,7 +1,8 @@
 package frc.robot.subsystems.drive.constants;
 
-import org.duewest.utils.CowboyUtils;
+import org.duewestrobotics.utils.CowboyUtils;
 import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
 
 import java.util.Arrays;
 
@@ -28,6 +29,7 @@ public class DriveConstants {
   }
 
   public static final double ODOMETRY_FREQUENCY = 250; //100
+  public static final ChassisVelocities ZERO_CHASSIS_VELOCITIES = new ChassisVelocities();
 
   public static final double DRIVE_BASE_RADIUS = Arrays.stream(getModuleTranslations())
       .mapToDouble(Translation2d::getNorm).max().orElse(0.0);
