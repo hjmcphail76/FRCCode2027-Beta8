@@ -1,4 +1,4 @@
-package frc.robot.commands.automation;
+package frc.robot.autonomous;
 
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.controller.PIDController;

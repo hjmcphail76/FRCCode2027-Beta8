@@ -1,6 +1,7 @@
 package frc.robot.subsystems.drive.constants;
 
 import org.duewestrobotics.utils.CowboyUtils;
+import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 
@@ -15,7 +16,7 @@ public class DriveConstants {
     BLINE // Autonomous path following, auto or in teleop
   }
 
-  public class DriveCommandsConstants {
+  public class TeleopInputConstants {
     public static final double DEADBAND = 0.1;
     public static final double ANGLE_KP = 5.0;
     public static final double ANGLE_KD = 0.4;
@@ -28,7 +29,22 @@ public class DriveConstants {
     public static final double MAX_DRIVE_PERCENTAGE = 1;
   }
 
-  public static final double ODOMETRY_FREQUENCY = 250; //100
+  public class PIDAutoAlignConstants {
+    public static final double ALIGN_POSITION_TOLERANCE = 0.05; // meters
+    public static final double ALIGN_ANGLE_TOLERANCE = Math.toRadians(3.0);
+    public static final double ALIGN_MAX_LINEAR_SPEED = 2.0; // meters/sec
+    public static final double ALIGN_MAX_ANGULAR_SPEED = 2.0 * Math.PI; // rad/sec
+
+    public static final double XY_P = 0;
+    public static final double XY_I = 0;
+    public static final double XY_D = 0;
+
+    public static final double ROT_P = 0;
+    public static final double ROT_I = 0;
+    public static final double ROT_D = 0;
+  }
+
+  public static final double ODOMETRY_FREQUENCY = 250; // 100
   public static final ChassisVelocities ZERO_CHASSIS_VELOCITIES = new ChassisVelocities();
 
   public static final double DRIVE_BASE_RADIUS = Arrays.stream(getModuleTranslations())
@@ -47,7 +63,7 @@ public class DriveConstants {
           new Translation2d(TunerConstants.BackRight.LocationX, TunerConstants.BackRight.LocationY)
       };
     }
-    
+
     // Alphabot
     return AlphaConstants.MODULE_TRANSLATIONS;
   }

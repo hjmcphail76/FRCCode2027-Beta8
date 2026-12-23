@@ -13,12 +13,14 @@ import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Twist2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.math.util.MathUtil;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
 
@@ -33,8 +35,10 @@ import org.wpilib.command2.SubsystemBase;
 import org.wpilib.command2.sysid.SysIdRoutine;
 import frc.robot.RobotConstants;
 import frc.robot.RobotConstants.Mode;
-import frc.robot.CowboyManager;
+import frc.robot.subsystems.CowboyCoordinator;
 import frc.robot.subsystems.drive.constants.DriveConstants;
+import frc.robot.subsystems.drive.constants.DriveConstants.PIDAutoAlignConstants;
+import frc.robot.subsystems.drive.constants.DriveConstants.TeleopInputConstants;
 import frc.robot.subsystems.drive.constants.TunerConstants;
 import frc.robot.subsystems.drive.gyro.GyroIO;
 import frc.robot.subsystems.drive.gyro.GyroIOInputsAutoLogged;
@@ -44,6 +48,7 @@ import frc.robot.subsystems.sheriff_scanner.LidarIO;
 
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.DoubleSupplier;
 
 import org.duewestrobotics.utils.TimestampedPose;
 import org.littletonrobotics.junction.AutoLogOutput;
@@ -75,16 +80,23 @@ public class Drive extends SubsystemBase {
 
   public enum DriveState {
     DISABLED,
-    IDLE,
     TELEOP_REGULAR,
     TELEOP_ROTATION_OVERRIDE,
-    PID_AUTO_ALIGN
+    PID_AUTO_ALIGN,
+    EXTERNAL_COMMAND // entered automatically while a command requires Drive. Do not request it.
   }
 
   private DriveState currentState = DriveState.DISABLED;
   private DriveState wantedState = DriveState.DISABLED;
 
-  private Pose2d pidAutoAlignTarget = null; //if set to null, it will break out of autoalign and go back to the previous state
+  private final PIDController alignXController = new PIDController(PIDAutoAlignConstants.XY_P, PIDAutoAlignConstants.XY_I, PIDAutoAlignConstants.XY_D);
+  private final PIDController alignYController = new PIDController(PIDAutoAlignConstants.XY_KP, 0, 0);
+  private final PIDController alignThetaController = new PIDController(PIDAutoAlignConstants.THETA_KP, 0, 0);
+
+  private Pose2d pidAutoAlignTarget = null; // if set to null, it will break out of autoalign and go back to the
+                                            // previous state
+
+  private DoubleSupplier teleopX = () -> 0.0, teleopY = () -> 0.0, teleopRot = () -> 0.0;
 
   public Drive(
       GyroIO gyroIO,
@@ -95,6 +107,13 @@ public class Drive extends SubsystemBase {
       ModuleIO brModuleIO) {
     this.gyroIO = gyroIO;
     this.lidarIO = lidarIO;
+
+
+    alignThetaController.enableContinuousInput(-Math.PI, Math.PI);
+    alignXController.setTolerance(PIDAutoAlignConstants.ALIGN_POSITION_TOLERANCE);
+    alignYController.setTolerance(PIDAutoAlignConstants.ALIGN_POSITION_TOLERANCE);
+    alignThetaController.setTolerance(PIDAutoAlignConstants.ALIGN_ANGLE_TOLERANCE);
+
     modules[0] = new Module(flModuleIO, 0, TunerConstants.FrontLeft);
     modules[1] = new Module(frModuleIO, 1, TunerConstants.FrontRight);
     modules[2] = new Module(blModuleIO, 2, TunerConstants.BackLeft);
@@ -135,6 +154,12 @@ public class Drive extends SubsystemBase {
     return currentState;
   }
 
+  public void setTeleopDriveJoystickAxisSuppliers(DoubleSupplier x, DoubleSupplier y, DoubleSupplier rot) {
+    teleopX = x;
+    teleopY = y;
+    teleopRot = rot;
+  }
+
   @Override
   public void periodic() {
     odometryLock.lock(); // Prevents odometry updates while reading data
@@ -145,6 +170,7 @@ public class Drive extends SubsystemBase {
     for (var module : modules) {
       module.periodic();
     }
+
     odometryLock.unlock();
 
     // Log empty setpoint states when disabled
@@ -194,7 +220,12 @@ public class Drive extends SubsystemBase {
       wantedState = DriveState.DISABLED;
     }
 
+    DriveState previousState = currentState;
     currentState = handleStateTransitions();
+
+    if (currentState == DriveState.PID_AUTO_ALIGN && previousState != DriveState.PID_AUTO_ALIGN) {
+      resetPIDAutoAlignControllers();
+    }
 
     Logger.recordOutput("Drive/CurrentState", currentState);
     Logger.recordOutput("Drive/WantedState", wantedState);
@@ -203,17 +234,30 @@ public class Drive extends SubsystemBase {
   }
 
   private DriveState handleStateTransitions() {
-    // no transitions for most (if not all) of these since the drive subsystem has
-    // no lower dependencies we have to wait on.
+    // Guard-only: the drive has no lower dependencies to wait on, so there are no
+    // transition states. These checks just decide whether a wanted state is
+    // allowed.
+    if (wantedState == DriveState.DISABLED) {
+      return DriveState.DISABLED;
+    }
+
+    // A command that requires Drive (B-Line, SysId, characterization) drives the
+    // modules itself, so the state machine stays out of its way until it ends.
+    if (getCurrentCommand() != null) {
+      return DriveState.EXTERNAL_COMMAND;
+    }
+
     switch (wantedState) {
       case DriveState.DISABLED -> {
         return DriveState.DISABLED;
       }
-      case DriveState.IDLE -> {
-        return DriveState.IDLE;
-      }
       case DriveState.PID_AUTO_ALIGN -> {
-        return DriveState.PID_AUTO_ALIGN;
+        return pidAutoAlignTarget != null ? DriveState.PID_AUTO_ALIGN : DriveState.TELEOP_REGULAR;
+      }
+      case DriveState.EXTERNAL_COMMAND -> {
+        // Not requestable, internally detects a command being executed. If this is
+        // tried, we put drive into teleop
+        return DriveState.TELEOP_REGULAR;
       }
       case DriveState.TELEOP_REGULAR -> {
         return DriveState.TELEOP_REGULAR;
@@ -231,15 +275,58 @@ public class Drive extends SubsystemBase {
       case DISABLED -> {
         runChassisVelocities(DriveConstants.ZERO_CHASSIS_VELOCITIES, false);
       }
-      case IDLE -> {
-        runChassisVelocities(DriveConstants.ZERO_CHASSIS_VELOCITIES, false);
-      }
-      case PID_AUTO_ALIGN -> {
 
+      case PID_AUTO_ALIGN -> {
+        Pose2d current = getPose();
+        Pose2d target = pidAutoAlignTarget; // non-null, guaranteed by handleStateTransitions()
+
+        ChassisVelocities fieldSpeeds = new ChassisVelocities(
+            Math.clamp(alignXController.calculate(current.getX(), target.getX()),
+                -ALIGN_MAX_LINEAR_SPEED, ALIGN_MAX_LINEAR_SPEED),
+            Math.clamp(alignYController.calculate(current.getY(), target.getY()),
+                -ALIGN_MAX_LINEAR_SPEED, ALIGN_MAX_LINEAR_SPEED),
+            Math.clamp(alignThetaController.calculate(
+                current.getRotation().getRadians(), target.getRotation().getRadians()),
+                -ALIGN_MAX_ANGULAR_SPEED, ALIGN_MAX_ANGULAR_SPEED));
+
+        Logger.recordOutput("Drive/AutoAlign/Target", target);
+        Logger.recordOutput("Drive/AutoAlign/AtTarget", atPIDAutoAlignTarget());
+
+        // The PID output is in absolute field coordinates, so convert to robot relative
+        // here. Passing fieldRelative = true would apply the red alliance flip that is
+        // meant for joystick input and drive away from the target.
+        runChassisVelocities(fieldSpeeds.toRobotRelative(current.getRotation()), false);
       }
       case TELEOP_REGULAR -> {
+        // Get linear velocity
+        Translation2d linearVelocity = getLinearVelocityFromJoysticks(teleopX.getAsDouble(),
+            teleopY.getAsDouble());
+
+        // Apply rotation deadband
+        double omega = MathUtil.applyDeadband(teleopRot.getAsDouble(),
+            TeleopInputConstants.DEADBAND);
+
+        // Square rotation value for more precise control
+        omega = Math.copySign(omega * omega, omega);
+
+        // Convert to field relative speeds & send command
+        ChassisVelocities speeds = new ChassisVelocities(
+            linearVelocity.getX()
+                * getMaxLinearSpeedMetersPerSec()
+                * TeleopInputConstants.MAX_DRIVE_PERCENTAGE,
+            linearVelocity.getY()
+                * getMaxLinearSpeedMetersPerSec()
+                * TeleopInputConstants.MAX_DRIVE_PERCENTAGE,
+            omega
+                * getMaxAngularSpeedRadPerSec()
+                * TeleopInputConstants.MAX_DRIVE_PERCENTAGE);
+
+        runChassisVelocities(speeds, true);
       }
       case TELEOP_ROTATION_OVERRIDE -> {
+      }
+      case EXTERNAL_COMMAND -> {
+        // A command owns the modules (B-Line, SysId...). Write nothing here.
       }
     }
   }
@@ -252,6 +339,19 @@ public class Drive extends SubsystemBase {
     return pidAutoAlignTarget;
   }
 
+  public boolean atPIDAutoAlignTarget() {
+    return currentState == DriveState.PID_AUTO_ALIGN
+        && alignXController.atSetpoint()
+        && alignYController.atSetpoint()
+        && alignThetaController.atSetpoint();
+  }
+
+  private void resetPIDAutoAlignControllers() {
+    alignXController.reset();
+    alignYController.reset();
+    alignThetaController.reset();
+  }
+
   public FollowPathV2.Builder getBLineBuilder() {
     return bLinePathBuilder;
   }
@@ -261,7 +361,7 @@ public class Drive extends SubsystemBase {
     // PV poses:
 
     TimestampedPose timestampedPose;
-    while ((timestampedPose = CowboyManager.getAprilTagCameraMeasurments().poll()) != null) {
+    while ((timestampedPose = CowboyCoordinator.getAprilTagCameraMeasurments().poll()) != null) {
       poseEstimator.addVisionMeasurement(timestampedPose.pose(), timestampedPose.timestamp());
     }
   }
@@ -303,6 +403,7 @@ public class Drive extends SubsystemBase {
 
   public void runChassisVelocitiesBline(ChassisVelocities speeds) {
     ChassisVelocities out = speeds;
+    // lidar stuff
     // if (SheriffState.isObstacleAvoidanceEnabled) {
     // out = avoidanceFilter.filter(speeds, getPose(), obstacles);
     // Logger.recordOutput("Avoidance/DesiredSpeeds", speeds);
@@ -443,5 +544,19 @@ public class Drive extends SubsystemBase {
         new Translation2d(TunerConstants.BackLeft.LocationX, TunerConstants.BackLeft.LocationY),
         new Translation2d(TunerConstants.BackRight.LocationX, TunerConstants.BackRight.LocationY)
     };
+  }
+
+  private static Translation2d getLinearVelocityFromJoysticks(double x, double y) {
+    // Apply deadband
+    double linearMagnitude = MathUtil.applyDeadband(Math.hypot(x, y), TeleopInputConstants.DEADBAND);
+    Rotation2d linearDirection = new Rotation2d(Math.atan2(y, x));
+
+    // Square magnitude for more precise control
+    linearMagnitude = linearMagnitude * linearMagnitude;
+
+    // Return new linear velocity
+    return new Pose2d(Translation2d.ZERO, linearDirection)
+        .transformBy(new Transform2d(linearMagnitude, 0.0, Rotation2d.ZERO))
+        .getTranslation();
   }
 }

@@ -28,7 +28,7 @@ import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.drive.constants.DriveConstants;
-import frc.robot.subsystems.drive.constants.DriveConstants.DriveCommandsConstants;
+import frc.robot.subsystems.drive.constants.DriveConstants.TeleopInputConstants;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.LinkedList;
@@ -38,119 +38,6 @@ import java.util.function.Supplier;
 
 public class DriveCommands {
   private DriveCommands() {
-  }
-
-  private static Translation2d getLinearVelocityFromJoysticks(double x, double y) {
-    // Apply deadband
-    double linearMagnitude = MathUtil.applyDeadband(Math.hypot(x, y), DriveCommandsConstants.DEADBAND);
-    Rotation2d linearDirection = new Rotation2d(Math.atan2(y, x));
-
-    // Square magnitude for more precise control
-    linearMagnitude = linearMagnitude * linearMagnitude;
-
-    // Return new linear velocity
-    return new Pose2d(Translation2d.ZERO, linearDirection)
-        .transformBy(new Transform2d(linearMagnitude, 0.0, Rotation2d.ZERO))
-        .getTranslation();
-  }
-
-  public static void runChassisVelocities(Drive drive, ChassisVelocities speeds, boolean fieldRelative) {
-
-    boolean isRed = MatchState.getAlliance().isPresent()
-        && MatchState.getAlliance().get() == Alliance.RED;
-
-    if (fieldRelative) {
-      Rotation2d rotation = isRed ? drive.getRotation().plus(new Rotation2d(Math.PI)) : drive.getRotation();
-      drive.runChassisVelocities(speeds.toRobotRelative(rotation), true);
-    } else {
-      drive.runChassisVelocities(speeds, true);
-    }
-  }
-
-  /**
-   * Field relative drive command using two joysticks (controlling linear and
-   * angular velocities).
-   */
-  public static Command joystickDrive(
-      Drive drive,
-      DoubleSupplier xSupplier,
-      DoubleSupplier ySupplier,
-      DoubleSupplier omegaSupplier) {
-    return Commands.run(
-        () -> {
-          // Get linear velocity
-          Translation2d linearVelocity = getLinearVelocityFromJoysticks(xSupplier.getAsDouble(),
-              ySupplier.getAsDouble());
-
-          // Apply rotation deadband
-          double omega = MathUtil.applyDeadband(omegaSupplier.getAsDouble(), DriveCommandsConstants.DEADBAND);
-
-          // Square rotation value for more precise control
-          omega = Math.copySign(omega * omega, omega);
-
-          // Convert to field relative speeds & send command
-          ChassisVelocities speeds = new ChassisVelocities(
-              linearVelocity.getX()
-                  * drive.getMaxLinearSpeedMetersPerSec()
-                  * DriveCommandsConstants.MAX_DRIVE_PERCENTAGE,
-              linearVelocity.getY()
-                  * drive.getMaxLinearSpeedMetersPerSec()
-                  * DriveCommandsConstants.MAX_DRIVE_PERCENTAGE,
-              omega
-                  * drive.getMaxAngularSpeedRadPerSec()
-                  * DriveCommandsConstants.MAX_DRIVE_PERCENTAGE);
-
-          drive.runChassisVelocities(speeds, true);
-        },
-        drive);
-  }
-
-  /**
-   * Field relative drive command using joystick for linear control and PID for
-   * angular control.
-   * Possible use cases include snapping to an angle, aiming at a vision target,
-   * or controlling
-   * absolute rotation with a joystick.
-   */
-  public static Command joystickDriveAtAngle(
-      Drive drive,
-      DoubleSupplier xSupplier,
-      DoubleSupplier ySupplier,
-      Supplier<Rotation2d> rotationSupplier) {
-
-    // Create PID controller
-    ProfiledPIDController angleController = new ProfiledPIDController(
-        DriveCommandsConstants.ANGLE_KP,
-        0.0,
-        DriveCommandsConstants.ANGLE_KD,
-        new TrapezoidProfile.Constraints(
-            DriveCommandsConstants.ANGLE_MAX_VELOCITY,
-            DriveCommandsConstants.ANGLE_MAX_ACCELERATION));
-    angleController.enableContinuousInput(-Math.PI, Math.PI);
-
-    // Construct command
-    return Commands.run(
-        () -> {
-          // Get linear velocity
-          Translation2d linearVelocity = getLinearVelocityFromJoysticks(xSupplier.getAsDouble(),
-              ySupplier.getAsDouble());
-
-          // Calculate angular speed
-          double omega = angleController.calculate(
-              drive.getRotation().getRadians(), rotationSupplier.get().getRadians());
-
-          // Convert to field relative speeds & send command
-          ChassisVelocities speeds = new ChassisVelocities(
-              linearVelocity.getX() * drive.getMaxLinearSpeedMetersPerSec(),
-              linearVelocity.getY() * drive.getMaxLinearSpeedMetersPerSec(),
-              omega);
-
-          drive.runChassisVelocities(speeds, true);
-        },
-        drive)
-
-        // Reset PID controller when command starts
-        .beforeStarting(() -> angleController.reset(drive.getRotation().getRadians()));
   }
 
   /**
@@ -178,7 +65,7 @@ public class DriveCommands {
               drive.runCharacterization(0.0);
             },
             drive)
-            .withTimeout(DriveCommandsConstants.FF_START_DELAY),
+            .withTimeout(TeleopInputConstants.FF_START_DELAY),
 
         // Start timer
         Commands.runOnce(timer::restart),
@@ -186,7 +73,7 @@ public class DriveCommands {
         // Accelerate and gather data
         Commands.run(
             () -> {
-              double voltage = timer.get() * DriveCommandsConstants.FF_RAMP_RATE;
+              double voltage = timer.get() * TeleopInputConstants.FF_RAMP_RATE;
               drive.runCharacterization(voltage);
               velocitySamples.add(drive.getFFCharacterizationVelocity());
               voltageSamples.add(voltage);
@@ -219,7 +106,7 @@ public class DriveCommands {
 
   /** Measures the robot's wheel radius by spinning in a circle. */
   public static Command wheelRadiusCharacterization(Drive drive) {
-    SlewRateLimiter limiter = new SlewRateLimiter(DriveCommandsConstants.WHEEL_RADIUS_RAMP_RATE);
+    SlewRateLimiter limiter = new SlewRateLimiter(TeleopInputConstants.WHEEL_RADIUS_RAMP_RATE);
     WheelRadiusCharacterizationState state = new WheelRadiusCharacterizationState();
 
     return Commands.parallel(
@@ -234,7 +121,7 @@ public class DriveCommands {
             // Turn in place, accelerating up to full speed
             Commands.run(
                 () -> {
-                  double speed = limiter.calculate(DriveCommandsConstants.WHEEL_RADIUS_MAX_VELOCITY);
+                  double speed = limiter.calculate(TeleopInputConstants.WHEEL_RADIUS_MAX_VELOCITY);
                   drive.runChassisVelocities(new ChassisVelocities(0.0, 0.0, speed), false);
                 },
                 drive)),

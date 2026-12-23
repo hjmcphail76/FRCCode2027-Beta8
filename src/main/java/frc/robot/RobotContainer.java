@@ -7,8 +7,6 @@
 
 package frc.robot;
 
-import org.wpilib.driverstation.GenericHID;
-import org.wpilib.driverstation.XboxController;
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.system.Models;
 import org.duewestrobotics.motors.MotorFactory;
@@ -16,16 +14,13 @@ import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.CommandXboxController;
 import frc.robot.autonomous.AutomomousManager;
-import frc.robot.commands.drive.DriveCommands;
-import frc.robot.subsystems.Superstructure;
+import frc.robot.subsystems.CowboyCoordinator;
 import frc.robot.subsystems.drive.Drive;
-import frc.robot.subsystems.drive.constants.AlphaConstants;
 import frc.robot.subsystems.drive.constants.TunerConstants;
 import frc.robot.subsystems.drive.gyro.GyroIO;
 import frc.robot.subsystems.drive.gyro.GyroIOPigeon2;
 import frc.robot.subsystems.drive.module.ModuleIO;
 import frc.robot.subsystems.drive.module.ModuleIOSim;
-import frc.robot.subsystems.drive.module.ModuleIOSpark;
 import frc.robot.subsystems.drive.module.ModuleIOTalonFX;
 import frc.robot.subsystems.intake.Intake;
 import frc.robot.subsystems.intake.IntakeConstants;
@@ -33,7 +28,7 @@ import frc.robot.subsystems.sheriff_scanner.LidarIO;
 
 public class RobotContainer {
 
-  private Superstructure superstructure;
+  private CowboyCoordinator coordinator;
 
   private Drive drive;
   private Intake intake;
@@ -126,23 +121,28 @@ public class RobotContainer {
         break;
     }
 
-    superstructure = new Superstructure(drive, intake);
+    coordinator = new CowboyCoordinator(drive, intake);
 
     configureButtonBindings();
   }
 
   private void configureButtonBindings() {
 
-    drive.setDefaultCommand(
-        DriveCommands.joystickDrive(
-            drive,
-            () -> -driverController.getLeftY(),
-            () -> -driverController.getLeftX(),
-            () -> -driverController.getRightX()));
+    // drive.setDefaultCommand(
+    //     DriveCommands.joystickDrive(
+    //         drive,
+    //         () -> -driverController.getLeftY(),
+    //         () -> -driverController.getLeftX(),
+    //         () -> -driverController.getRightX()));
+
+    drive.setTeleopDriveJoystickAxisSuppliers(
+        () -> -driverController.getLeftY(),
+        () -> -driverController.getLeftX(),
+        () -> -driverController.getRightX());
 
     driverController.a()
-        .onTrue(Commands.runOnce(() -> superstructure.setWantedState(Superstructure.WantedState.INTAKE)))
-        .onFalse(Commands.runOnce(() -> superstructure.setWantedState(Superstructure.WantedState.IDLE)));
+        .onTrue(Commands.runOnce(() -> coordinator.setWantedState(CowboyCoordinator.WantedState.INTAKE)))
+        .onFalse(Commands.runOnce(() -> coordinator.setWantedState(CowboyCoordinator.WantedState.IDLE)));
 
   }
 

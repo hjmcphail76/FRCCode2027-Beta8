@@ -2,7 +2,8 @@ package frc.robot.subsystems.vision;
 
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Transform3d;
-import frc.robot.CowboyManager;
+
+import frc.robot.subsystems.CowboyCoordinator;
 import frc.robot.subsystems.vision.VisionConstants.VisionSource;
 
 import java.util.List;
@@ -60,7 +61,7 @@ public class AprilTagCameraIOPhoton implements AprilTagCameraIO {
                   est -> {
                     Pose2d pose = estimatedRobotPose.get().estimatedPose.toPose2d();
                     inputs.pose = pose;
-                    CowboyManager.offerAprilTagCameraMeasurement(
+                    CowboyCoordinator.offerAprilTagCameraMeasurement(
                         new TimestampedPose(pose, estimatedRobotPose.get().timestampSeconds));
                   });
             }
