@@ -51,6 +51,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.DoubleSupplier;
 
 import org.duewestrobotics.utils.TimestampedPose;
+import org.duewestrobotics.utils.TunablePIDController;
 import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
 
@@ -89,9 +90,9 @@ public class Drive extends SubsystemBase {
   private DriveState currentState = DriveState.DISABLED;
   private DriveState wantedState = DriveState.DISABLED;
 
-  private final PIDController alignXController = new PIDController(PIDAutoAlignConstants.XY_P, PIDAutoAlignConstants.XY_I, PIDAutoAlignConstants.XY_D);
-  private final PIDController alignYController = new PIDController(PIDAutoAlignConstants.XY_KP, 0, 0);
-  private final PIDController alignThetaController = new PIDController(PIDAutoAlignConstants.THETA_KP, 0, 0);
+  private final TunablePIDController alignXController = new TunablePIDController("Drive/PID/X",PIDAutoAlignConstants.XY_P, PIDAutoAlignConstants.XY_I, PIDAutoAlignConstants.XY_D);
+  private final TunablePIDController alignYController = new TunablePIDController("Drive/PID/Y",PIDAutoAlignConstants.XY_P, PIDAutoAlignConstants.XY_I, PIDAutoAlignConstants.XY_D);
+  private final TunablePIDController alignRotController = new TunablePIDController("Drive/PID/ROT",PIDAutoAlignConstants.ROT_P, PIDAutoAlignConstants.ROT_I, PIDAutoAlignConstants.ROT_D);
 
   private Pose2d pidAutoAlignTarget = null; // if set to null, it will break out of autoalign and go back to the
                                             // previous state
@@ -109,10 +110,10 @@ public class Drive extends SubsystemBase {
     this.lidarIO = lidarIO;
 
 
-    alignThetaController.enableContinuousInput(-Math.PI, Math.PI);
+    alignRotController.enableContinuousInput(-Math.PI, Math.PI);
     alignXController.setTolerance(PIDAutoAlignConstants.ALIGN_POSITION_TOLERANCE);
     alignYController.setTolerance(PIDAutoAlignConstants.ALIGN_POSITION_TOLERANCE);
-    alignThetaController.setTolerance(PIDAutoAlignConstants.ALIGN_ANGLE_TOLERANCE);
+    alignRotController.setTolerance(PIDAutoAlignConstants.ALIGN_ANGLE_TOLERANCE);
 
     modules[0] = new Module(flModuleIO, 0, TunerConstants.FrontLeft);
     modules[1] = new Module(frModuleIO, 1, TunerConstants.FrontRight);
@@ -175,9 +176,9 @@ public class Drive extends SubsystemBase {
 
     // Log empty setpoint states when disabled
     if (RobotState.isDisabled()) {
-      Logger.recordOutput("SwerveStates/Setpoints", new SwerveModuleVelocity[] {});
+      Logger.recordOutput("Drive/Setpoints", new SwerveModuleVelocity[] {});
 
-      Logger.recordOutput("SwerveStates/SetpointsOptimized", new SwerveModuleVelocity[] {});
+      Logger.recordOutput("Drive/SetpointsOptimized", new SwerveModuleVelocity[] {});
     }
 
     // Update odometry
@@ -234,15 +235,13 @@ public class Drive extends SubsystemBase {
   }
 
   private DriveState handleStateTransitions() {
-    // Guard-only: the drive has no lower dependencies to wait on, so there are no
+    // drive has no lower dependencies to wait on, so there are no
     // transition states. These checks just decide whether a wanted state is
     // allowed.
     if (wantedState == DriveState.DISABLED) {
       return DriveState.DISABLED;
     }
 
-    // A command that requires Drive (B-Line, SysId, characterization) drives the
-    // modules itself, so the state machine stays out of its way until it ends.
     if (getCurrentCommand() != null) {
       return DriveState.EXTERNAL_COMMAND;
     }
@@ -282,12 +281,12 @@ public class Drive extends SubsystemBase {
 
         ChassisVelocities fieldSpeeds = new ChassisVelocities(
             Math.clamp(alignXController.calculate(current.getX(), target.getX()),
-                -ALIGN_MAX_LINEAR_SPEED, ALIGN_MAX_LINEAR_SPEED),
+                -PIDAutoAlignConstants.ALIGN_MAX_LINEAR_SPEED, PIDAutoAlignConstants.ALIGN_MAX_LINEAR_SPEED),
             Math.clamp(alignYController.calculate(current.getY(), target.getY()),
-                -ALIGN_MAX_LINEAR_SPEED, ALIGN_MAX_LINEAR_SPEED),
-            Math.clamp(alignThetaController.calculate(
+                -PIDAutoAlignConstants.ALIGN_MAX_LINEAR_SPEED, PIDAutoAlignConstants.ALIGN_MAX_LINEAR_SPEED),
+            Math.clamp(alignRotController.calculate(
                 current.getRotation().getRadians(), target.getRotation().getRadians()),
-                -ALIGN_MAX_ANGULAR_SPEED, ALIGN_MAX_ANGULAR_SPEED));
+                -PIDAutoAlignConstants.ALIGN_MAX_ANGULAR_SPEED, PIDAutoAlignConstants.ALIGN_MAX_ANGULAR_SPEED));
 
         Logger.recordOutput("Drive/AutoAlign/Target", target);
         Logger.recordOutput("Drive/AutoAlign/AtTarget", atPIDAutoAlignTarget());
@@ -298,18 +297,14 @@ public class Drive extends SubsystemBase {
         runChassisVelocities(fieldSpeeds.toRobotRelative(current.getRotation()), false);
       }
       case TELEOP_REGULAR -> {
-        // Get linear velocity
         Translation2d linearVelocity = getLinearVelocityFromJoysticks(teleopX.getAsDouble(),
             teleopY.getAsDouble());
 
-        // Apply rotation deadband
         double omega = MathUtil.applyDeadband(teleopRot.getAsDouble(),
             TeleopInputConstants.DEADBAND);
 
-        // Square rotation value for more precise control
         omega = Math.copySign(omega * omega, omega);
 
-        // Convert to field relative speeds & send command
         ChassisVelocities speeds = new ChassisVelocities(
             linearVelocity.getX()
                 * getMaxLinearSpeedMetersPerSec()
@@ -326,7 +321,7 @@ public class Drive extends SubsystemBase {
       case TELEOP_ROTATION_OVERRIDE -> {
       }
       case EXTERNAL_COMMAND -> {
-        // A command owns the modules (B-Line, SysId...). Write nothing here.
+        // A command owns the modules (B-Line, SysId...)
       }
     }
   }
@@ -343,13 +338,13 @@ public class Drive extends SubsystemBase {
     return currentState == DriveState.PID_AUTO_ALIGN
         && alignXController.atSetpoint()
         && alignYController.atSetpoint()
-        && alignThetaController.atSetpoint();
+        && alignRotController.atSetpoint();
   }
 
   private void resetPIDAutoAlignControllers() {
     alignXController.reset();
     alignYController.reset();
-    alignThetaController.reset();
+    alignRotController.reset();
   }
 
   public FollowPathV2.Builder getBLineBuilder() {
@@ -511,7 +506,7 @@ public class Drive extends SubsystemBase {
   }
 
   /** Returns the current odometry pose. */
-  @AutoLogOutput(key = "Odometry/Robot")
+  @AutoLogOutput(key = "Drive/Odometry/Robot")
   public Pose2d getPose() {
     return poseEstimator.getEstimatedPosition();
   }

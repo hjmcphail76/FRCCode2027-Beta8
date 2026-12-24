@@ -19,10 +19,6 @@ public class CowboyCoordinator extends SubsystemBase {
 
     private static Pose2d robotPose = new Pose2d();
 
-    @AutoLogOutput
-    public static boolean isQuestNavPoseReset = false;
-
-    @AutoLogOutput
     private static final Queue<TimestampedPose> questMeasurements = new LinkedBlockingQueue<>(20);
 
     private static final Queue<TimestampedPose> aprilTagCameraMeasurements = new LinkedBlockingQueue<>(20);

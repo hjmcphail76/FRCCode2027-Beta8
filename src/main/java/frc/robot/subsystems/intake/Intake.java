@@ -7,20 +7,7 @@ import org.wpilib.command2.SubsystemBase;
 import frc.robot.subsystems.intake.IntakeConstants.IntakeState;
 import frc.robot.subsystems.intake.IntakeConstants.IntakeTransitionState;
 
-/**
- * Example state machine subsystem.
- *
- * Rules:
- * - wantedState is set from outside (Superstructure) via setWantedState().
- * - currentState and transitioningState are ONLY changed in handleTransitions().
- * - A transition is committed: once started, only handleTransitions() ends it.
- * - DISABLED always aborts any transition and zeroes the motors.
- * - Other code asks atState() to know if the subsystem is ready.
- */
 public class Intake extends SubsystemBase {
-
-    private static final double POSITION_TOLERANCE = 2.5;
-
     private final BaseMotor pivotMotor;
     private final BaseMotor rollerMotor;
 
@@ -60,11 +47,11 @@ public class Intake extends SubsystemBase {
     //helper methods to check system positions
 
     private boolean isDeployed() {
-        return Math.abs(pivotMotor.getPosition() - IntakeConstants.INTAKE_DEPLOYED_POSITION) < POSITION_TOLERANCE;
+        return Math.abs(pivotMotor.getPosition() - IntakeConstants.INTAKE_DEPLOYED_POSITION) < IntakeConstants.POSITION_TOLERANCE;
     }
 
     private boolean isRetracted() {
-        return Math.abs(pivotMotor.getPosition() - IntakeConstants.INTAKE_RETRACTED_POSITION) < POSITION_TOLERANCE;
+        return Math.abs(pivotMotor.getPosition() - IntakeConstants.INTAKE_RETRACTED_POSITION) < IntakeConstants.POSITION_TOLERANCE;
     }
 
     /**
@@ -79,8 +66,8 @@ public class Intake extends SubsystemBase {
             return;
         }
 
-        // Start a transition only if the wanted state needs something we don't have
-        // yet. Intake and outtake need the intake dropped first.
+        //determine what transition state to go to
+
         if (transitioningState == IntakeTransitionState.NONE
                 && needsDeployed(wantedState) && !isDeployed()) {
             transitioningState = IntakeTransitionState.DEPLOYING;

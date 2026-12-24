@@ -26,12 +26,12 @@ public class TunablePIDController extends PIDController {
      * @param ki   initial integral gain
      * @param kd   initial derivative gain
      */
-    public TunablePIDController(String name, double kp, double ki, double kd) {
+    public TunablePIDController(String pathName, double kp, double ki, double kd) {
         super(kp, ki, kd);
 
-        tunableKP = new LoggedNetworkNumber(name + "/KP", kp);
-        tunableKI = new LoggedNetworkNumber(name + "/KI", ki);
-        tunableKD = new LoggedNetworkNumber(name + "/KD", kd);
+        tunableKP = new LoggedNetworkNumber(pathName + "/KP", kp);
+        tunableKI = new LoggedNetworkNumber(pathName + "/KI", ki);
+        tunableKD = new LoggedNetworkNumber(pathName + "/KD", kd);
     }
 
     /**

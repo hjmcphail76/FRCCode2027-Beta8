@@ -1,7 +1,6 @@
 package frc.robot.subsystems.drive.constants;
 
 import org.duewestrobotics.utils.CowboyUtils;
-import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 
@@ -35,11 +34,11 @@ public class DriveConstants {
     public static final double ALIGN_MAX_LINEAR_SPEED = 2.0; // meters/sec
     public static final double ALIGN_MAX_ANGULAR_SPEED = 2.0 * Math.PI; // rad/sec
 
-    public static final double XY_P = 0;
+    public static final double XY_P = 2;
     public static final double XY_I = 0;
     public static final double XY_D = 0;
 
-    public static final double ROT_P = 0;
+    public static final double ROT_P = 4;
     public static final double ROT_I = 0;
     public static final double ROT_D = 0;
   }

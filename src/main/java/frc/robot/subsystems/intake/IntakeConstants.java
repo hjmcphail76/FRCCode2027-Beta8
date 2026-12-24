@@ -25,5 +25,7 @@ public class IntakeConstants {
     public static final double INTAKE_DEPLOYED_POSITION = 3;
     public static final double INTAKE_RETRACTED_POSITION = 0;
 
+    public static final double POSITION_TOLERANCE = .05;
+
     public static final PIDFConfig DEPLOYMENT_MOTOR_PIDF_CONFIG = new PIDFConfig(1, 0, 0, new FFConfig(0, 0, 0, 0, 0, 0));
 }
