@@ -37,7 +37,7 @@ public class RobotContainer {
   private final CommandXboxController driverController = new CommandXboxController(
       RobotConstants.DRIVER_CONTROLLER_DS_PORT);
 
-  private final AutomomousManager automomousManager = new AutomomousManager(drive);
+  private final AutomomousManager automomousManager;
 
   /**
    * The container for the robot. Contains subsystems, OI devices, and commands.
@@ -121,20 +121,14 @@ public class RobotContainer {
         break;
     }
 
+    automomousManager = new AutomomousManager(drive);
+
     coordinator = new CowboyCoordinator(drive, intake);
 
     configureButtonBindings();
   }
 
   private void configureButtonBindings() {
-
-    // drive.setDefaultCommand(
-    //     DriveCommands.joystickDrive(
-    //         drive,
-    //         () -> -driverController.getLeftY(),
-    //         () -> -driverController.getLeftX(),
-    //         () -> -driverController.getRightX()));
-
     drive.setTeleopDriveJoystickAxisSuppliers(
         () -> -driverController.getLeftY(),
         () -> -driverController.getLeftX(),

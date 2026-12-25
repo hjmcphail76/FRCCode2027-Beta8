@@ -18,6 +18,7 @@ import org.wpilib.command2.Commands;
 import frc.robot.subsystems.drive.Drive;
 
 import java.io.IOException;
+import java.lang.Thread.State;
 
 public class BLine {
   public static Command BLineTrajectory(Drive drive, String name, boolean mirrorVertically) {
@@ -25,25 +26,29 @@ public class BLine {
 
     path.setMirrored(mirrorVertically);
 
-    Pose2d startPose =
-        CowboyUtils.isRedAlliance()
-            ? FlippingUtil.flipFieldPose(path.getStartPose())
-            : path.getStartPose();
+    Pose2d startPose = path.getAuthoredStartPose()
+        .map((Pose2d pose) -> {
+          return CowboyUtils.isRedAlliance() ? FlippingUtil.flipFieldPose(pose) : pose;
+        })
+        .orElse(null);
+
+    System.out.println(startPose);
 
     return Commands.either(
-            drive.getBLineBuilder().build(path),
-            Commands.sequence(
-                new DriveToPoseCommand(drive, () -> startPose),
-                drive.getBLineBuilder().build(path)),
-            () ->
-                drive.getPose().getTranslation().getDistance(startPose.getTranslation()) < 0.10
-                    && Math.abs(
-                            drive
-                                .getPose()
-                                .getRotation()
-                                .minus(startPose.getRotation())
-                                .getDegrees())
-                        < 5.0)
+        drive.getBLineBuilder().build(path),
+        Commands.sequence(
+            new DriveToPoseCommand(drive, () -> startPose),
+            drive.getBLineBuilder().build(path)),
+
+        () -> startPose == null || (drive.getPose().getTranslation().getDistance(startPose.getTranslation()) < 0.10
+            && Math.abs(
+                drive
+                    .getPose()
+                    .getRotation()
+                    .minus(startPose.getRotation())
+                    .getDegrees()) < 5.0)
+
+    )
         .beforeStarting(Commands.print(name + ": start"))
         .andThen(Commands.print(name + ": end"));
   }
@@ -51,10 +56,9 @@ public class BLine {
   public static Command BLineTrajectory(Drive drive, Path path, boolean mirrorVertically) {
     path.setMirrored(mirrorVertically);
 
-    Pose2d startPose =
-        CowboyUtils.isRedAlliance()
-            ? FlippingUtil.flipFieldPose(path.getStartPose())
-            : path.getStartPose();
+    Pose2d startPose = CowboyUtils.isRedAlliance()
+        ? FlippingUtil.flipFieldPose(path.getStartPose())
+        : path.getStartPose();
 
     System.out.println("Start Pose: " + startPose);
 
@@ -62,11 +66,9 @@ public class BLine {
         drive.getBLineBuilder().build(path),
         Commands.sequence(
             new DriveToPoseCommand(drive, () -> startPose), drive.getBLineBuilder().build(path)),
-        () ->
-            drive.getPose().getTranslation().getDistance(startPose.getTranslation()) < 0.10
-                && Math.abs(
-                        drive.getPose().getRotation().minus(startPose.getRotation()).getDegrees())
-                    < 5.0);
+        () -> drive.getPose().getTranslation().getDistance(startPose.getTranslation()) < 0.10
+            && Math.abs(
+                drive.getPose().getRotation().minus(startPose.getRotation()).getDegrees()) < 5.0);
   }
 
   public static Path getPath(String name, boolean mirrorVertically) {
@@ -79,23 +81,14 @@ public class BLine {
 
   public static String getPathJson(String name) throws IOException {
     try {
-      java.nio.file.Path file =
-          java.nio.file.Paths.get(
-              Filesystem.getDeployDirectory().getAbsolutePath(), "autos", "paths", name + ".json");
+      java.nio.file.Path file = java.nio.file.Paths.get(
+          Filesystem.getDeployDirectory().getAbsolutePath(), "autos", "paths", name + ".json");
 
       return java.nio.file.Files.readString(file);
 
     } catch (IOException e) {
       DriverStationErrors.reportError("Failed to load B-Line path JSON: " + e, true);
-
-      java.nio.file.Path file =
-          java.nio.file.Paths.get(
-              Filesystem.getDeployDirectory().getAbsolutePath(),
-              "autos",
-              "paths",
-              "nothingpath" + ".json");
-
-      return java.nio.file.Files.readString(file);
+      return "";
     }
   }
 }

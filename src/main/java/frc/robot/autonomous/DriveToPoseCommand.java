@@ -69,17 +69,19 @@ public class DriveToPoseCommand extends Command {
 
     ChassisVelocities speeds = new ChassisVelocities(vx, vy, omega);
 
-    System.out.println("Current Pose : " + current);
-    System.out.println("Target Pose  : " + target);
-    System.out.printf(
-        "Errors: x=%.3f y=%.3f theta=%.1f°%n",
-        target.getX() - current.getX(),
-        target.getY() - current.getY(),
-        target.getRotation().minus(current.getRotation()).getDegrees());
+    // System.out.println("Current Pose : " + current);
+    // System.out.println("Target Pose  : " + target);
+    // System.out.printf(
+    //     "Errors: x=%.3f y=%.3f theta=%.1f°%n",
+    //     target.getX() - current.getX(),
+    //     target.getY() - current.getY(),
+    //     target.getRotation().minus(current.getRotation()).getDegrees());
 
-    System.out.printf("PID Outputs: vx=%.2f vy=%.2f omega=%.2f%n", vx, vy, omega);
+    // System.out.printf("PID Outputs: vx=%.2f vy=%.2f omega=%.2f%n", vx, vy, omega);
 
-    drive.runChassisVelocities(speeds, true);
+    drive.runChassisVelocities(speeds.toRobotRelative(current.getRotation()), false);
+
+    //drive.runChassisVelocities(speeds, true);
   }
 
   @Override

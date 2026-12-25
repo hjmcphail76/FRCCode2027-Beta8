@@ -10,10 +10,6 @@ import bline.path.Path;
 
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
 import org.wpilib.driverstation.DriverStationErrors;
 import org.duewestrobotics.utils.LoggedChooser;
 import org.duewestrobotics.utils.LoggedChooser.Option;
@@ -27,6 +23,7 @@ import frc.robot.subsystems.drive.Drive;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 public class AutomomousManager {
@@ -69,13 +66,13 @@ public class AutomomousManager {
       try {
         return predefinedAutoChooser.get().get();
       } catch (Exception e) {
-        DriverStationErrors.reportError("Predefined Auto Error: " + e, true);
+        DriverStationErrors.reportError("Predefined Auto Exception: " + e, true);
         return Commands.none();
       }
     } else {
       try {
       } catch (Exception e) {
-        DriverStationErrors.reportError("Dynamic Auto Error: " + e, true);
+        DriverStationErrors.reportError("Dynamic Auto Exception: " + e, true);
         return Commands.none();
       }
       return getDynamicAutoCommand();
@@ -89,7 +86,7 @@ public class AutomomousManager {
     dynamicAutoChoosers.add(
         new LoggedChooser<>(
             "Autonomous/DynamicAuto/ExitZoneAction",
-            new Option<>("No Exit", () -> new BLinePathSource("NothingPath", false)),
+            new Option<>("No Exit", () -> null),
             List.of(
                 new Option<>("Exit Left Bump", () -> new BLinePathSource("ExitLeftBump", false)),
                 new Option<>("Exit Right Bump", () -> new BLinePathSource("ExitLeftBump", true)))));
@@ -97,7 +94,7 @@ public class AutomomousManager {
     dynamicAutoChoosers.add(
         new LoggedChooser<>(
             "Autonomous/DynamicAuto/IntakeAction",
-            new Option<>("No Intake", () -> new BLinePathSource("NothingPath", false)),
+            new Option<>("No Intake", () -> null),
             List.of(
                 new Option<>(
                     "Sweep Neutral Zone (Deep Left, 1/2)",
@@ -281,16 +278,24 @@ public class AutomomousManager {
 
     List<BLinePathSource> tempCombinedPaths = new ArrayList<>();
 
-    List<Object> selections = dynamicAutoChoosers.stream().map(LoggedChooser::get).map(Supplier::get).toList();
+    List<Object> selections = dynamicAutoChoosers.stream()
+        .map(LoggedChooser::get)
+        .filter(Objects::nonNull) // chooser had no supplier
+        .map(Supplier::get)
+        .filter(Objects::nonNull) // supplier returned null
+        .toList();
+
 
     for (Object item : selections) {
+      if (item == null)
+        continue;
+
       if (item instanceof Command command) {
         finalCommands.add(BLine.BLineTrajectory(drive, combinePaths(tempCombinedPaths), false));
 
         tempCombinedPaths.clear();
 
         finalCommands.add(command);
-
       } else if (item instanceof BLinePathSource path) {
         tempCombinedPaths.add(path);
       }
@@ -322,7 +327,10 @@ public class AutomomousManager {
     predefinedAutoChooser.add(new Option<Supplier<Command>>("Drive SysId (Dynamic Reverse)",
         () -> drive.sysIdDynamic(SysIdRoutine.Direction.REVERSE)));
 
-    //other auto routine compositions
+    predefinedAutoChooser.add(new Option<Supplier<Command>>("Test Auto",
+        () -> Commands.sequence(BLine.BLineTrajectory(drive, "Path 1-2", false))));
+
+    // other auto routine compositions
 
   }
 }
