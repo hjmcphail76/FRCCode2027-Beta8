@@ -272,7 +272,7 @@ public class Drive extends SubsystemBase {
   private void applyStates() {
     switch (currentState) {
       case DISABLED -> {
-        runChassisVelocities(DriveConstants.ZERO_CHASSIS_VELOCITIES, false);
+        runChassisVelocities(DriveConstants.ZERO_CHASSIS_VELOCITIES, false, false);
       }
 
       case PID_AUTO_ALIGN -> {
@@ -294,7 +294,9 @@ public class Drive extends SubsystemBase {
         // The PID output is in absolute field coordinates, so convert to robot relative
         // here. Passing fieldRelative = true would apply the red alliance flip that is
         // meant for joystick input and drive away from the target.
-        runChassisVelocities(fieldSpeeds.toRobotRelative(current.getRotation()), false);
+
+        //runChassisVelocities(fieldSpeeds.toRobotRelative(current.getRotation()), false);
+        runChassisVelocities(fieldSpeeds, true, false);
       }
       case TELEOP_REGULAR -> {
         Translation2d linearVelocity = getLinearVelocityFromJoysticks(teleopX.getAsDouble(),
@@ -316,7 +318,7 @@ public class Drive extends SubsystemBase {
                 * getMaxAngularSpeedRadPerSec()
                 * TeleopInputConstants.MAX_DRIVE_PERCENTAGE);
 
-        runChassisVelocities(speeds, true);
+        runChassisVelocities(speeds, true, true);
       }
       case TELEOP_ROTATION_OVERRIDE -> {
       }
@@ -364,18 +366,19 @@ public class Drive extends SubsystemBase {
   /**
    * @param speeds Speeds in meters/sec
    */
-  public void runChassisVelocities(ChassisVelocities speeds, boolean fieldRelative) {
+  public void runChassisVelocities(ChassisVelocities speeds, boolean fieldRelative, boolean shouldFlipRotation) {
     // Calculate module setpoints
     ChassisVelocities discreteSpeeds = speeds.discretize(0.02);
 
     boolean isFlipped = MatchState.getAlliance().isPresent()
         && MatchState.getAlliance().get() == Alliance.RED;
 
+
     // if feeding in field reliative, convert to local robot reliative.
 
     discreteSpeeds = fieldRelative
         ? discreteSpeeds.toRobotRelative(
-            isFlipped ? getRotation().plus(Rotation2d.PI) : getRotation())
+            isFlipped ? (shouldFlipRotation ? getRotation().plus(Rotation2d.PI) : getRotation()) : getRotation())
         : discreteSpeeds;
 
     SwerveModuleVelocity[] setpointVelocities = kinematics.toSwerveModuleVelocities(discreteSpeeds);
@@ -406,7 +409,7 @@ public class Drive extends SubsystemBase {
     // Logger.recordOutput("Avoidance/ThreatCount",
     // avoidanceFilter.getThreatCount());
     // }
-    runChassisVelocities(out, false);
+    runChassisVelocities(out, false, true);
   }
 
   /** Runs the drive in a straight line with the specified drive output. */
@@ -418,7 +421,7 @@ public class Drive extends SubsystemBase {
 
   /** Stops the drive. */
   public void stop() {
-    runChassisVelocities(new ChassisVelocities(), false);
+    runChassisVelocities(new ChassisVelocities(), false, false);
   }
 
   /**

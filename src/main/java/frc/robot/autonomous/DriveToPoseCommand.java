@@ -79,7 +79,7 @@ public class DriveToPoseCommand extends Command {
 
     // System.out.printf("PID Outputs: vx=%.2f vy=%.2f omega=%.2f%n", vx, vy, omega);
 
-    drive.runChassisVelocities(speeds.toRobotRelative(current.getRotation()), false);
+    drive.runChassisVelocities(speeds, true, false);
 
     //drive.runChassisVelocities(speeds, true);
   }
@@ -91,7 +91,7 @@ public class DriveToPoseCommand extends Command {
 
   @Override
   public void end(boolean interrupted) {
-    drive.runChassisVelocities(new ChassisVelocities(), true);
+    drive.runChassisVelocities(new ChassisVelocities(), true, false);
 
     xController.reset();
     yController.reset();
