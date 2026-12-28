@@ -16,7 +16,7 @@ import java.util.HexFormat;
 import java.util.Set;
 
 public final class RobotConstants {
-  // Change the value of "simMode" to switch between "sim" (physics sim) and
+  // Change the value of "simMode" to switch between "sim" and
   // "replay" (log replay
   // from a file).
 

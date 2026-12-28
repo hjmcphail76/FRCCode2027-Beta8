@@ -22,9 +22,9 @@ import frc.robot.subsystems.drive.gyro.GyroIOPigeon2;
 import frc.robot.subsystems.drive.module.ModuleIO;
 import frc.robot.subsystems.drive.module.ModuleIOSim;
 import frc.robot.subsystems.drive.module.ModuleIOTalonFX;
+import frc.robot.subsystems.drive.sheriff_scanner.LidarIO;
 import frc.robot.subsystems.intake.Intake;
 import frc.robot.subsystems.intake.IntakeConstants;
-import frc.robot.subsystems.sheriff_scanner.LidarIO;
 
 public class RobotContainer {
 
@@ -39,19 +39,12 @@ public class RobotContainer {
 
   private final AutomomousManager automomousManager;
 
-  /**
-   * The container for the robot. Contains subsystems, OI devices, and commands.
-   */
   public RobotContainer() {
-
-    lidar = new LidarIO() {
-    }; // Lidar DISABLED regardless (dummy IO)
-
     switch (RobotConstants.currentMode) {
       case REAL:
         switch (RobotConstants.robot) {
           case COMP:
-            drive = new Drive(new GyroIOPigeon2(), lidar,
+            drive = new Drive(new GyroIOPigeon2(),
                 new ModuleIOTalonFX(TunerConstants.FrontLeft),
                 new ModuleIOTalonFX(TunerConstants.FrontRight),
                 new ModuleIOTalonFX(TunerConstants.BackLeft),
@@ -82,7 +75,6 @@ public class RobotContainer {
         drive = new Drive(
             new GyroIO() {
             },
-            lidar,
             new ModuleIOSim(TunerConstants.FrontLeft),
             new ModuleIOSim(TunerConstants.FrontRight),
             new ModuleIOSim(TunerConstants.BackLeft),
@@ -107,8 +99,6 @@ public class RobotContainer {
         // Replay: the config must match the robot the log came from
         drive = new Drive(
             new GyroIO() {
-            },
-            new LidarIO() {
             },
             new ModuleIO() {
             },
