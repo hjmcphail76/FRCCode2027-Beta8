@@ -1,3 +1,4 @@
+```mermaid
 flowchart TD
   In[Driver inputs + robot mode] --> Co[Coordinator<br/>WantedState → CurrentState]
   Co <-->|WantedState down, status up| S
@@ -11,3 +12,4 @@ flowchart TD
 
   S <--> IO[Hardware IO<br/>real or sim]
   Cmd[Commands<br/>autos, characterization] -.->|direct control| S
+```
