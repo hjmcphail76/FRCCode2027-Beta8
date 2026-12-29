@@ -27,9 +27,6 @@ public class CowboyCoordinator extends SubsystemBase {
     private final Drive drive;
     private final Intake intake;
 
-    /**
-     * High-level states the robot can be commanded
-     */
     public enum WantedState {
         DISABLED, // DS disabled, no unexpected movement should occur on reenable
         IDLE, // No current action required
@@ -133,7 +130,7 @@ public class CowboyCoordinator extends SubsystemBase {
                 // Keep commanding the intake toward the target while we wait for it
                 if (wantedState == WantedState.REVERSE_INTAKE) {
                     intake.setWantedState(IntakeState.OUTTAKE);
-                } else {
+                } else if (wantedState == WantedState.INTAKE) {
                     intake.setWantedState(IntakeState.INTAKE);
                 }
                 drive.setWantedState(DriveState.TELEOP_REGULAR);
@@ -162,7 +159,6 @@ public class CowboyCoordinator extends SubsystemBase {
         }
 
         drive.setWantedState(DriveState.TELEOP_REGULAR);
-
     }
 
     /**

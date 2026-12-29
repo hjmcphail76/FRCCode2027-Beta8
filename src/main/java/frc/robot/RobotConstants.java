@@ -29,7 +29,8 @@ public final class RobotConstants {
 
   public static enum Robot {
     COMP,
-    ALPHA
+    ALPHA,
+    TEST_BOARD
   }
 
   public static enum Mode {
@@ -47,8 +48,9 @@ public final class RobotConstants {
 
   private static final Set<String> ALPHA_MACS = Set.of("00:80:2F:XX:XX:XX");
   private static final Set<String> COMP_MACS = Set.of("00:80:2F:YY:YY:YY");
+  private static final Set<String> TEST_BOARD_MACS = Set.of("00:80:2F:ZZ:ZZ:ZZ");
 
-  public static final Robot robot = detectRobot();
+  public static final Robot robot = Robot.TEST_BOARD;
 
   /**
    * Detects the robot type based on the MAC address of the network interface. If the robot is not
@@ -66,6 +68,7 @@ public final class RobotConstants {
         String s = HexFormat.ofDelimiter(":").withUpperCase().formatHex(mac);
         if (ALPHA_MACS.contains(s)) return Robot.ALPHA;
         if (COMP_MACS.contains(s)) return Robot.COMP;
+        if (TEST_BOARD_MACS.contains(s)) return Robot.TEST_BOARD;
       }
     } catch (SocketException e) {
       e.printStackTrace();

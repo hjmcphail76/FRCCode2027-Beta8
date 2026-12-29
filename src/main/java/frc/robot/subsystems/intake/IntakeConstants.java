@@ -16,7 +16,7 @@ public class IntakeConstants {
         HOMING
     }
 
-    public static final CANPort INTAKE_SUBSYSTEM_CAN_PORT = CANPort.CAN_S1; // assumes the whole subsystem is on one CAN
+    public static final CANPort INTAKE_SUBSYSTEM_CAN_PORT = CANPort.CAN_S0; // assumes the whole subsystem is on one CAN
                                                                             // loop
     public static final int ROLLER_MOTOR_CAN_ID = 14;
     public static final int DEPLOYMENT_MOTOR_CAN_ID = 15;

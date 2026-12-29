@@ -13,6 +13,7 @@ import org.wpilib.math.util.Nat;
 public final class MotorFactory {
 
     private MotorFactory() {
+
     }
 
     /**

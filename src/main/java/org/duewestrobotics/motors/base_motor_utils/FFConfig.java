@@ -7,6 +7,7 @@ public record FFConfig(
         double kG,
         double kCos,
         double kCosRatio) {
+            
     public static FFConfig defaults() {
         return new FFConfig(0.0, 0.0, 0.0, 0.0, 0.0, 1.0);
     }

@@ -164,6 +164,5 @@ public class Intake extends SubsystemBase {
         Logger.recordOutput("Intake/CurrentState", currentState);
         Logger.recordOutput("Intake/WantedState", wantedState);
         Logger.recordOutput("Intake/TransitioningState", transitioningState);
-        Logger.recordOutput("Intake/PivotPosition", pivotMotor.getPosition());
     }
 }

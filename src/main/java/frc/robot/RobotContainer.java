@@ -22,7 +22,6 @@ import frc.robot.subsystems.drive.gyro.GyroIOPigeon2;
 import frc.robot.subsystems.drive.module.ModuleIO;
 import frc.robot.subsystems.drive.module.ModuleIOSim;
 import frc.robot.subsystems.drive.module.ModuleIOTalonFX;
-import frc.robot.subsystems.drive.sheriff_scanner.LidarIO;
 import frc.robot.subsystems.intake.Intake;
 import frc.robot.subsystems.intake.IntakeConstants;
 
@@ -32,7 +31,6 @@ public class RobotContainer {
 
   private Drive drive;
   private Intake intake;
-  private LidarIO lidar;
 
   private final CommandXboxController driverController = new CommandXboxController(
       RobotConstants.DRIVER_CONTROLLER_DS_PORT);
@@ -63,12 +61,36 @@ public class RobotContainer {
             break;
 
           case ALPHA:
+            drive = new Drive(new GyroIOPigeon2(),
+                new ModuleIOTalonFX(TunerConstants.FrontLeft),
+                new ModuleIOTalonFX(TunerConstants.FrontRight),
+                new ModuleIOTalonFX(TunerConstants.BackLeft),
+                new ModuleIOTalonFX(TunerConstants.BackRight));
             break;
 
-          default:
+          case TEST_BOARD:
+            drive = new Drive(
+                new GyroIO() {
+                },
+                new ModuleIOSim(TunerConstants.FrontLeft),
+                new ModuleIOSim(TunerConstants.FrontRight),
+                new ModuleIOSim(TunerConstants.BackLeft),
+                new ModuleIOSim(TunerConstants.BackRight));
+
+            intake = new Intake(
+                MotorFactory.createTwoStateModeledSimMotor(
+                    "Intake-Pivot",
+                    "Intake",
+                    Models.singleJointedArmFromPhysicalConstants(DCMotor.getKrakenX44(1), 1, 32),
+                    DCMotor.getKrakenX44(1)),
+
+                MotorFactory.createTalonFX("Intake-Roller",
+                    "Intake",
+                    IntakeConstants.INTAKE_SUBSYSTEM_CAN_PORT,
+                    IntakeConstants.ROLLER_MOTOR_CAN_ID,
+                    false));
             break;
         }
-
         break;
 
       case SIM:
@@ -92,7 +114,6 @@ public class RobotContainer {
                 "Intake",
                 Models.flywheelFromPhysicalConstants(DCMotor.getKrakenX44(1), 1, 5),
                 DCMotor.getKrakenX44(1)));
-
         break;
 
       default:
@@ -109,6 +130,7 @@ public class RobotContainer {
             new ModuleIO() {
             });
         break;
+
     }
 
     automomousManager = new AutomomousManager(drive);
