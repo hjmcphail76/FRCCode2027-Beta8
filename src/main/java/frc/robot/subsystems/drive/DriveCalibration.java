@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file
 // at the root directory of this project.
 
-package frc.robot.commands.drive;
+package frc.robot.subsystems.drive;
 
 import org.wpilib.math.filter.SlewRateLimiter;
 import org.wpilib.math.geometry.Rotation2d;
@@ -14,7 +14,7 @@ import org.wpilib.math.util.Units;
 import org.wpilib.system.Timer;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
-import frc.robot.subsystems.drive.Drive;
+
 import frc.robot.subsystems.drive.constants.DriveConstants;
 import frc.robot.subsystems.drive.constants.DriveConstants.TeleopInputConstants;
 import java.text.DecimalFormat;
@@ -22,8 +22,8 @@ import java.text.NumberFormat;
 import java.util.LinkedList;
 import java.util.List;
 
-public class DriveCommands {
-  private DriveCommands() {
+public class DriveCalibration {
+  private DriveCalibration() {
   }
 
   /**

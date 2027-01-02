@@ -44,11 +44,10 @@ import frc.robot.subsystems.drive.gyro.GyroIO;
 import frc.robot.subsystems.drive.gyro.GyroIOInputsAutoLogged;
 import frc.robot.subsystems.drive.module.Module;
 import frc.robot.subsystems.drive.module.ModuleIO;
-// import frc.robot.subsystems.drive.sheriff_scanner.LidarIO;
-// import frc.robot.subsystems.drive.sheriff_scanner.LidarRealIO;
-// import frc.robot.subsystems.drive.sheriff_scanner.LidarSimIO;
+import frc.robot.subsystems.drive.sheriff_scanner.LidarIO;
+import frc.robot.subsystems.drive.sheriff_scanner.LidarRealIO;
+import frc.robot.subsystems.drive.sheriff_scanner.LidarSimIO;
 
-import java.util.List;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.DoubleSupplier;
@@ -79,9 +78,9 @@ public class Drive extends SubsystemBase {
   private SwerveDrivePoseEstimator poseEstimator = new SwerveDrivePoseEstimator(kinematics, rawGyroRotation,
       lastModulePositions, Pose2d.ZERO);
 
-  // LidarIO lidarIO = RobotConstants.currentMode == Mode.SIM
-  //     ? new LidarSimIO(this::samplePoseAtTime, this::getChassisVelocitiesRobotRelative)
-  //     : new LidarRealIO(this::samplePoseAtTime, this::getChassisVelocitiesRobotRelative);
+  LidarIO lidarIO = RobotConstants.currentMode == Mode.SIM
+      ? new LidarSimIO(this::samplePoseAtTime, this::getChassisVelocitiesRobotRelative)
+      : new LidarRealIO(this::samplePoseAtTime, this::getChassisVelocitiesRobotRelative);
 
   private final FollowPathV2.Builder bLinePathBuilder;
 
@@ -207,7 +206,14 @@ public class Drive extends SubsystemBase {
       // Update gyro angle
       if (gyroInputs.connected) {
         // Use the real gyro angle
-        rawGyroRotation = gyroInputs.odometryYawPositions[i];
+
+        if (gyroInputs.odometryYawPositions.length > 0) {
+          rawGyroRotation = gyroInputs.odometryYawPositions[i];
+        }
+        else {
+          rawGyroRotation = gyroInputs.yawPosition;
+        }
+
       } else {
         // Use the angle delta from the kinematics and module deltas
         Twist2d twist = kinematics.toTwist2d(moduleDeltas);
@@ -219,7 +225,7 @@ public class Drive extends SubsystemBase {
     }
 
     updateOdometrySensorMeasurements();
-    //lidarIO.updateObstacles();
+    lidarIO.updateObstacles();
     // Update gyro alert
     gyroDisconnectedAlert.set(!gyroInputs.connected && RobotConstants.currentMode != Mode.SIM);
 
@@ -313,13 +319,13 @@ public class Drive extends SubsystemBase {
       }
 
       case PID_AUTO_ALIGN_OBSTACLE_AVOIDANCE -> {// lidar stuff
-        // ChassisVelocities ogSpeeds = computeFieldRelativePIDAutoAlign();
-        // ChassisVelocities newSpeeds = lidarIO.filter(getChassisVelocitiesRobotRelative(), getPose());
+        ChassisVelocities ogSpeeds = computeFieldRelativePIDAutoAlign();
+        ChassisVelocities newSpeeds = lidarIO.filter(getChassisVelocitiesRobotRelative(), getPose());
 
-        // Logger.recordOutput("Avoidance/NewSpeeds", newSpeeds);
-        // Logger.recordOutput("Avoidance/OriginalSpeeds", ogSpeeds);
+        Logger.recordOutput("Avoidance/NewSpeeds", newSpeeds);
+        Logger.recordOutput("Avoidance/OriginalSpeeds", ogSpeeds);
 
-        // runChassisVelocities(newSpeeds, true, false);
+        runChassisVelocities(newSpeeds, true, false);
       }
 
       case TELEOP_ROTATION_OVERRIDE -> {

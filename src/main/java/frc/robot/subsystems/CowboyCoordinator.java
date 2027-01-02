@@ -4,7 +4,6 @@ import java.util.Queue;
 import java.util.concurrent.LinkedBlockingQueue;
 
 import org.duewestrobotics.utils.TimestampedPose;
-import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command2.SubsystemBase;
 import org.wpilib.driverstation.RobotState;
@@ -18,9 +17,6 @@ import frc.robot.subsystems.intake.IntakeConstants.IntakeState;
 public class CowboyCoordinator extends SubsystemBase {
 
     private static Pose2d robotPose = new Pose2d();
-
-    private static final Queue<TimestampedPose> questMeasurements = new LinkedBlockingQueue<>(20);
-
     private static final Queue<TimestampedPose> aprilTagCameraMeasurements = new LinkedBlockingQueue<>(20);
 
     // define subsystems here
@@ -166,15 +162,6 @@ public class CowboyCoordinator extends SubsystemBase {
      */
     public void setWantedState(WantedState wantedState) {
         this.wantedState = wantedState;
-    }
-
-    // odometry queue stuff
-    public static Queue<TimestampedPose> getQuestMeasurments() {
-        return questMeasurements;
-    }
-
-    public static void offerQuestMeasurement(TimestampedPose observation) {
-        questMeasurements.offer(observation);
     }
 
     public static Queue<TimestampedPose> getAprilTagCameraMeasurments() {

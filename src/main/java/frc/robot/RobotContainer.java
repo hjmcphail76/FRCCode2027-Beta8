@@ -24,12 +24,14 @@ import frc.robot.subsystems.drive.module.ModuleIOSim;
 import frc.robot.subsystems.drive.module.ModuleIOTalonFX;
 import frc.robot.subsystems.intake.Intake;
 import frc.robot.subsystems.intake.IntakeConstants;
+import frc.robot.subsystems.vision.Vision;
 
 public class RobotContainer {
 
   private CowboyCoordinator coordinator;
 
   private Drive drive;
+  private Vision vision;
   private Intake intake;
 
   private final CommandXboxController driverController = new CommandXboxController(
@@ -58,6 +60,8 @@ public class RobotContainer {
                     "Intake",
                     IntakeConstants.INTAKE_SUBSYSTEM_CAN_PORT,
                     IntakeConstants.ROLLER_MOTOR_CAN_ID, false));
+            
+            vision = new Vision();
             break;
 
           case ALPHA:
@@ -108,7 +112,6 @@ public class RobotContainer {
                 "Intake",
                 Models.singleJointedArmFromPhysicalConstants(DCMotor.getKrakenX44(1), 1, 32),
                 DCMotor.getKrakenX44(1)),
-
             MotorFactory.createOneStateModeledSimMotor(
                 "Intake-Roller",
                 "Intake",

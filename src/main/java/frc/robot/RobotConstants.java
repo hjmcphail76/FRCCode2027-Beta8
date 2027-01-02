@@ -50,15 +50,9 @@ public final class RobotConstants {
   private static final Set<String> COMP_MACS = Set.of("00:80:2F:YY:YY:YY");
   private static final Set<String> TEST_BOARD_MACS = Set.of("00:80:2F:ZZ:ZZ:ZZ");
 
-  public static final Robot robot = Robot.TEST_BOARD;
+  public static final Robot robot = detectRobot();
 
-  /**
-   * Detects the robot type based on the MAC address of the network interface. If the robot is not
-   * running on a real robot, it defaults to COMP. If the MAC address is not recognized, it also
-   * defaults to COMP and reports an error.
-   *
-   * @return The detected robot type (ALPHA or COMP).
-   */
+
   private static Robot detectRobot() {
     if (!RobotBase.isReal()) return Robot.COMP;
     try {
